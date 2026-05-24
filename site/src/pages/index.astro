@@ -1,0 +1,201 @@
+---
+import Base from '@/layouts/Base.astro';
+import { InstallTabs } from '@/components/InstallTabs';
+
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+
+const features = [
+  {
+    title: 'ML-powered',
+    desc: 'DocAligner (LCNet-100) ONNX model. Robust to shadows, low contrast, and beige-on-beige docs that defeat classical CV.',
+    icon: 'sparkles',
+  },
+  {
+    title: 'Tiny',
+    desc: '~4 KB gzipped of library code. The ~330 KB runtime and the 4.5 MB model are fetched lazily on first scan.',
+    icon: 'package',
+  },
+  {
+    title: 'No backend',
+    desc: '100% client-side via onnxruntime-web. WebGPU when available, WASM fallback. Nothing leaves the browser.',
+    icon: 'cloud-off',
+  },
+];
+
+const comparison = [
+  { feature: 'Approach', q: 'ML (ONNX)', j: 'Canny + contours', o: 'Canny + contours' },
+  { feature: 'Library bundle', q: '~4 KB gz', j: '~31 MB', o: '~30 MB' },
+  { feature: 'Robust to shadows / low contrast', q: 'yes', j: 'no', o: 'partial' },
+  { feature: 'TypeScript', q: 'yes', j: 'no', o: 'yes' },
+];
+---
+
+<Base>
+  <!-- Hero ────────────────────────────────────────────────────────── -->
+  <section class="mx-auto max-w-screen-2xl px-6 pt-20 pb-16 md:pt-32 md:pb-24">
+    <div class="mx-auto max-w-3xl flex flex-col items-center text-center">
+      <svg
+        width="96"
+        height="96"
+        viewBox="0 0 20 20"
+        fill="none"
+        aria-hidden="true"
+        class="mb-8"
+      >
+        <path
+          d="M3 4.5L7 3L17 6L13 17Z"
+          stroke="currentColor"
+          stroke-width="1.4"
+          stroke-linejoin="round"
+          class="text-[var(--foreground)]"
+          opacity="0.85"
+        />
+        <circle cx="3" cy="4.5" r="1.5" fill="currentColor" class="text-[var(--foreground)]" />
+        <circle cx="7" cy="3" r="1.5" fill="currentColor" class="text-[var(--foreground)]" />
+        <circle cx="17" cy="6" r="1.5" fill="currentColor" class="text-[var(--foreground)]" />
+        <circle cx="13" cy="17" r="1.5" fill="currentColor" class="text-[var(--foreground)]" />
+      </svg>
+
+      <a
+        href="https://github.com/storrealbac/quadscan"
+        target="_blank"
+        rel="noreferrer"
+        class="inline-flex items-center gap-2 rounded-full border border-[var(--border)] bg-[var(--card)] px-3 py-1 text-xs text-[var(--muted-foreground)] hover:text-[var(--foreground)] hover:bg-[var(--accent)] transition-colors mb-8"
+      >
+        <span class="font-mono">v1.0.0</span>
+        <span class="h-3 w-px bg-[var(--border)]"></span>
+        <span>now on npm</span>
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
+          <path d="M5 12h14M13 5l7 7-7 7" stroke-linecap="round" stroke-linejoin="round" />
+        </svg>
+      </a>
+
+      <h1 class="text-4xl md:text-6xl font-semibold tracking-tight leading-[1.05] mb-6 text-balance">
+        ML-powered document scanner for the browser.
+      </h1>
+      <p class="text-lg md:text-xl text-[var(--muted-foreground)] max-w-2xl text-balance leading-relaxed">
+        Detects the four corners of a document. 100% client-side. Tiny.
+      </p>
+
+      <div class="mt-10 flex flex-wrap items-center justify-center gap-3">
+        <a
+          href={`${base}/docs/getting-started`}
+          class="inline-flex h-10 items-center justify-center rounded-md bg-[var(--primary)] text-[var(--primary-foreground)] px-6 text-sm font-medium hover:bg-[var(--primary)]/90 transition-colors"
+        >
+          Get started
+        </a>
+        <a
+          href={`${base}/examples/basic`}
+          class="inline-flex h-10 items-center justify-center rounded-md border border-[var(--border)] px-6 text-sm font-medium hover:bg-[var(--accent)] hover:text-[var(--accent-foreground)] transition-colors"
+        >
+          Live demo
+        </a>
+      </div>
+    </div>
+
+    <!-- Install + hello world  -->
+    <div class="mx-auto max-w-2xl mt-16">
+      <InstallTabs client:load />
+    </div>
+  </section>
+
+  <!-- Feature grid ───────────────────────────────────────────────── -->
+  <section class="mx-auto max-w-screen-2xl px-6 py-12">
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-4 max-w-5xl mx-auto">
+      {
+        features.map((f) => (
+          <div class="rounded-lg border border-[var(--border)] bg-[var(--card)] p-6 hover:border-[var(--foreground)]/30 transition-colors">
+            <div class="mb-4 inline-flex h-9 w-9 items-center justify-center rounded-md border border-[var(--border)] text-[var(--foreground)]">
+              {f.icon === 'sparkles' && (
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z"/>
+                  <path d="M20 3v4M22 5h-4M4 17v2M5 18H3"/>
+                </svg>
+              )}
+              {f.icon === 'package' && (
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M11 21.73a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73z"/>
+                  <path d="M12 22V12M3.3 7 12 12l8.7-5M7.5 4.27l9 5.15"/>
+                </svg>
+              )}
+              {f.icon === 'cloud-off' && (
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="m2 2 20 20M5.782 5.782A7 7 0 0 0 9 19h8.5a4.5 4.5 0 0 0 1.307-.193M21.532 16.5A4.5 4.5 0 0 0 17.5 10h-1.79A7.008 7.008 0 0 0 10 5.07"/>
+                </svg>
+              )}
+            </div>
+            <h3 class="font-semibold text-base tracking-tight mb-2">{f.title}</h3>
+            <p class="text-sm text-[var(--muted-foreground)] leading-relaxed">{f.desc}</p>
+          </div>
+        ))
+      }
+    </div>
+  </section>
+
+  <!-- Comparison ────────────────────────────────────────────────── -->
+  <section class="mx-auto max-w-screen-2xl px-6 py-16">
+    <div class="max-w-5xl mx-auto">
+      <div class="mb-8">
+        <h2 class="text-2xl md:text-3xl font-semibold tracking-tight mb-2">Why quadscan</h2>
+        <p class="text-[var(--muted-foreground)]">
+          Existing browser scanners use classical CV (Canny + contours). That works on clean photos and
+          breaks on shadows, low-contrast paper, beige documents on beige tables. quadscan runs a small
+          ConvNet trained on DocAligner&apos;s dataset.
+        </p>
+      </div>
+
+      <div class="overflow-hidden rounded-lg border border-[var(--border)] bg-[var(--card)]">
+        <table class="w-full text-sm">
+          <thead>
+            <tr class="border-b border-[var(--border)] bg-[var(--muted)]/40">
+              <th class="text-left font-medium px-4 py-3 text-[var(--muted-foreground)]"></th>
+              <th class="text-left font-medium px-4 py-3">quadscan</th>
+              <th class="text-left font-medium px-4 py-3 text-[var(--muted-foreground)]">jscanify</th>
+              <th class="text-left font-medium px-4 py-3 text-[var(--muted-foreground)]">OpenCV.js</th>
+            </tr>
+          </thead>
+          <tbody>
+            {
+              comparison.map((row, i) => (
+                <tr class:list={[i < comparison.length - 1 ? 'border-b border-[var(--border)]' : '']}>
+                  <td class="px-4 py-3 text-[var(--muted-foreground)]">{row.feature}</td>
+                  <td class="px-4 py-3 font-medium">{row.q}</td>
+                  <td class="px-4 py-3 text-[var(--muted-foreground)]">{row.j}</td>
+                  <td class="px-4 py-3 text-[var(--muted-foreground)]">{row.o}</td>
+                </tr>
+              ))
+            }
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- CTA ──────────────────────────────────────────────────────── -->
+  <section class="mx-auto max-w-screen-2xl px-6 py-20">
+    <div class="mx-auto max-w-2xl text-center">
+      <h2 class="text-2xl md:text-3xl font-semibold tracking-tight mb-4">
+        Ready in 30 seconds.
+      </h2>
+      <p class="text-[var(--muted-foreground)] mb-8">
+        Drop an image, get back a perspective-corrected scan. No setup, no backend.
+      </p>
+      <div class="flex flex-wrap justify-center gap-3">
+        <a
+          href={`${base}/docs/getting-started`}
+          class="inline-flex h-10 items-center justify-center rounded-md bg-[var(--primary)] text-[var(--primary-foreground)] px-6 text-sm font-medium hover:bg-[var(--primary)]/90 transition-colors"
+        >
+          Get started
+        </a>
+        <a
+          href="https://github.com/storrealbac/quadscan"
+          target="_blank"
+          rel="noreferrer"
+          class="inline-flex h-10 items-center justify-center rounded-md border border-[var(--border)] px-6 text-sm font-medium hover:bg-[var(--accent)] hover:text-[var(--accent-foreground)] transition-colors"
+        >
+          View on GitHub
+        </a>
+      </div>
+    </div>
+  </section>
+</Base>

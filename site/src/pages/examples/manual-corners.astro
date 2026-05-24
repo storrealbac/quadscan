@@ -1,0 +1,288 @@
+---
+import Example from '@/layouts/Example.astro';
+import ShowSource from '@/components/ShowSource.astro';
+
+const sampleUrl = `${import.meta.env.BASE_URL.replace(/\/$/, '')}/sample-doc.jpg`;
+
+const source = `import { Quadscan } from 'quadscan';
+
+const q = new Quadscan();
+const src = document.getElementById('src') as HTMLCanvasElement;
+const out = document.getElementById('out') as HTMLCanvasElement;
+let img: ImageBitmap;
+let corners: CornerPoints;
+
+async function onPick(file: File) {
+  img = await createImageBitmap(file);
+  src.width = img.width;
+  src.height = img.height;
+  // Detect once.
+  const r = await q.scan(src, { mode: 'detect' });
+  if (!r.success) return;
+  corners = r.corners;
+  redraw();
+}
+
+// Drag handles update \`corners\`; re-extract on every move.
+async function redraw() {
+  src.getContext('2d').drawImage(img, 0, 0);
+  // ...draw handles...
+  const r = await q.extract(src, corners);
+  out.width = r.output.width;
+  out.height = r.output.height;
+  out.getContext('2d').drawImage(r.output, 0, 0);
+}`;
+---
+
+<Example
+  title="Manual corner correction"
+  description="Auto-detect, then drag the four handles to fine-tune. The warped preview updates live."
+>
+  <div id="manual-root" data-sample-url={sampleUrl}>
+    <div class="flex flex-wrap items-center gap-3 mb-6">
+      <label
+        class="inline-flex h-9 items-center gap-2 rounded-md border border-[var(--border)] px-4 text-sm font-medium hover:bg-[var(--accent)] transition-colors cursor-pointer"
+      >
+        <svg
+          width="14"
+          height="14"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+          <polyline points="17 8 12 3 7 8"></polyline>
+          <line x1="12" y1="3" x2="12" y2="15"></line>
+        </svg>
+        Upload image
+        <input id="m-file" type="file" accept="image/*" class="hidden" />
+      </label>
+      <button
+        id="m-sample"
+        type="button"
+        class="inline-flex h-9 items-center gap-2 rounded-md border border-[var(--border)] px-4 text-sm font-medium hover:bg-[var(--accent)] transition-colors"
+      >
+        Load sample
+      </button>
+      <button
+        id="m-reset"
+        type="button"
+        disabled
+        class="inline-flex h-9 items-center gap-2 rounded-md border border-[var(--border)] px-4 text-sm font-medium hover:bg-[var(--accent)] transition-colors disabled:opacity-50 disabled:pointer-events-none"
+      >
+        <svg
+          width="14"
+          height="14"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <path d="M3 12a9 9 0 1 0 3-6.7"></path>
+          <polyline points="3 4 3 10 9 10"></polyline>
+        </svg>
+        Reset corners
+      </button>
+      <span id="m-status" class="text-xs text-[var(--muted-foreground)]"></span>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-5 gap-4">
+      <div class="lg:col-span-3 rounded-lg border border-[var(--border)] bg-[var(--card)] overflow-hidden">
+        <div class="border-b border-[var(--border)] px-4 py-2">
+          <span class="font-mono text-xs text-[var(--muted-foreground)]">Source - drag the four handles</span>
+        </div>
+        <div class="p-3 bg-[var(--muted)]/30 flex items-center justify-center min-h-[300px]">
+          <div class="relative inline-block max-w-full">
+            <canvas
+              id="m-src"
+              class="max-w-full max-h-[560px] block rounded touch-none"
+            ></canvas>
+            <div id="m-handles" class="absolute inset-0 pointer-events-none"></div>
+          </div>
+        </div>
+      </div>
+      <div class="lg:col-span-2 rounded-lg border border-[var(--border)] bg-[var(--card)] overflow-hidden">
+        <div class="border-b border-[var(--border)] px-4 py-2">
+          <span class="font-mono text-xs text-[var(--muted-foreground)]">Live preview</span>
+        </div>
+        <div class="p-3 bg-[var(--muted)]/30 flex items-center justify-center min-h-[300px]">
+          <canvas id="m-out" class="max-w-full max-h-[560px] block rounded"></canvas>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <ShowSource code={source} lang="ts" />
+</Example>
+
+<script>
+  import { Quadscan } from '../../../../src';
+  import type { CornerPoints } from '../../../../src';
+
+  const root = document.getElementById('manual-root')!;
+  const sampleUrl = root.dataset.sampleUrl!;
+  const fileEl = document.getElementById('m-file') as HTMLInputElement;
+  const sampleBtn = document.getElementById('m-sample') as HTMLButtonElement;
+  const resetBtn = document.getElementById('m-reset') as HTMLButtonElement;
+  const statusEl = document.getElementById('m-status')!;
+  const src = document.getElementById('m-src') as HTMLCanvasElement;
+  const out = document.getElementById('m-out') as HTMLCanvasElement;
+  const handlesHost = document.getElementById('m-handles')!;
+
+  const q = new Quadscan();
+  let img: ImageBitmap | null = null;
+  let corners: CornerPoints | null = null;
+  let originalCorners: CornerPoints | null = null;
+  let pending = false;
+
+  fileEl.addEventListener('change', () => {
+    if (fileEl.files?.[0]) void load(fileEl.files[0]);
+  });
+  sampleBtn.addEventListener('click', async () => {
+    sampleBtn.disabled = true;
+    statusEl.textContent = 'Loading sample…';
+    try {
+      const res = await fetch(sampleUrl);
+      await load(await res.blob());
+    } finally {
+      sampleBtn.disabled = false;
+    }
+  });
+  resetBtn.addEventListener('click', () => {
+    if (!originalCorners) return;
+    corners = JSON.parse(JSON.stringify(originalCorners));
+    requestRedraw();
+  });
+  window.addEventListener('beforeunload', () => q.dispose());
+
+  async function load(blob: Blob) {
+    statusEl.textContent = 'Detecting corners…';
+    img = await createImageBitmap(blob);
+    src.width = img.width;
+    src.height = img.height;
+    src.getContext('2d')!.drawImage(img, 0, 0);
+
+    try {
+      const r = await q.scan(src, { mode: 'detect' });
+      if (!r.success) {
+        statusEl.textContent = `No document detected - using image bounds.`;
+        corners = boundsCorners(img.width, img.height);
+      } else {
+        statusEl.textContent = `Detected (confidence ${r.confidence!.toFixed(2)})`;
+        corners = r.corners!;
+      }
+      originalCorners = JSON.parse(JSON.stringify(corners));
+      resetBtn.disabled = false;
+      requestRedraw();
+    } catch (err) {
+      statusEl.textContent = `Error: ${(err as Error).message}`;
+      console.error(err);
+    }
+  }
+
+  function boundsCorners(w: number, h: number): CornerPoints {
+    const m = 40;
+    return {
+      topLeft: { x: m, y: m, confidence: 1 },
+      topRight: { x: w - m, y: m, confidence: 1 },
+      bottomRight: { x: w - m, y: h - m, confidence: 1 },
+      bottomLeft: { x: m, y: h - m, confidence: 1 },
+    };
+  }
+
+  function requestRedraw() {
+    if (pending) return;
+    pending = true;
+    requestAnimationFrame(() => {
+      pending = false;
+      void redraw();
+    });
+  }
+
+  async function redraw() {
+    if (!img || !corners) return;
+    const ctx = src.getContext('2d')!;
+    ctx.drawImage(img, 0, 0);
+    drawQuad(ctx, corners);
+    renderHandles(corners);
+
+    try {
+      const r = await q.extract(src, corners);
+      const w = r.output as HTMLCanvasElement;
+      out.width = w.width;
+      out.height = w.height;
+      out.getContext('2d')!.drawImage(w, 0, 0);
+    } catch (err) {
+      console.error(err);
+    }
+  }
+
+  function drawQuad(ctx: CanvasRenderingContext2D, c: CornerPoints) {
+    ctx.strokeStyle = 'rgba(163, 230, 53, 0.9)';
+    ctx.fillStyle = 'rgba(163, 230, 53, 0.08)';
+    ctx.lineWidth = Math.max(3, Math.min(ctx.canvas.width, ctx.canvas.height) / 300);
+    ctx.beginPath();
+    ctx.moveTo(c.topLeft.x, c.topLeft.y);
+    ctx.lineTo(c.topRight.x, c.topRight.y);
+    ctx.lineTo(c.bottomRight.x, c.bottomRight.y);
+    ctx.lineTo(c.bottomLeft.x, c.bottomLeft.y);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+  }
+
+  function renderHandles(c: CornerPoints) {
+    const rect = src.getBoundingClientRect();
+    const scaleX = rect.width / src.width;
+    const scaleY = rect.height / src.height;
+    handlesHost.innerHTML = '';
+    const entries = Object.entries(c) as Array<[keyof CornerPoints, CornerPoints['topLeft']]>;
+    for (const [name, pt] of entries) {
+      const h = document.createElement('div');
+      h.className =
+        'absolute h-5 w-5 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white bg-lime-400 shadow-lg pointer-events-auto cursor-grab active:cursor-grabbing transition-transform hover:scale-110';
+      h.style.left = `${pt.x * scaleX}px`;
+      h.style.top = `${pt.y * scaleY}px`;
+      h.dataset.name = name;
+      h.addEventListener('pointerdown', (e) => beginDrag(e, name));
+      handlesHost.appendChild(h);
+    }
+  }
+
+  let active: keyof CornerPoints | null = null;
+
+  function beginDrag(e: PointerEvent, name: keyof CornerPoints) {
+    if (!corners) return;
+    active = name;
+    (e.target as HTMLElement).setPointerCapture(e.pointerId);
+    e.preventDefault();
+  }
+
+  handlesHost.addEventListener('pointermove', (e) => {
+    if (!active || !corners) return;
+    const rect = src.getBoundingClientRect();
+    const x = ((e.clientX - rect.left) / rect.width) * src.width;
+    const y = ((e.clientY - rect.top) / rect.height) * src.height;
+    corners[active] = {
+      ...corners[active],
+      x: Math.max(0, Math.min(src.width, x)),
+      y: Math.max(0, Math.min(src.height, y)),
+    };
+    requestRedraw();
+  });
+  handlesHost.addEventListener('pointerup', () => {
+    active = null;
+  });
+  handlesHost.addEventListener('pointercancel', () => {
+    active = null;
+  });
+
+  window.addEventListener('resize', () => corners && renderHandles(corners));
+</script>

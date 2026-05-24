@@ -1,0 +1,40 @@
+---
+import { Code } from 'astro:components';
+
+interface Props {
+  code: string;
+  lang?: 'ts' | 'tsx' | 'html' | 'js';
+  label?: string;
+}
+
+const { code, lang = 'tsx', label = 'Source code for this example' } = Astro.props;
+---
+
+<details class="not-prose mt-8 rounded-lg border border-[var(--border)] bg-[var(--card)] overflow-hidden group">
+  <summary
+    class="cursor-pointer select-none px-4 py-3 text-sm font-medium flex items-center gap-2 hover:bg-[var(--accent)] transition-colors"
+  >
+    <svg
+      width="14"
+      height="14"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="2"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+      class="transition-transform group-open:rotate-90"
+      aria-hidden="true"
+    >
+      <polyline points="9 18 15 12 9 6"></polyline>
+    </svg>
+    <span>{label}</span>
+  </summary>
+  <div class="border-t border-[var(--border)] text-sm">
+    <Code
+      code={code.trim()}
+      lang={lang}
+      themes={{ light: 'github-light', dark: 'github-dark' }}
+    />
+  </div>
+</details>

@@ -1,0 +1,11 @@
+node_modules
+dist
+.claude/
+bun.lock
+*.log
+.DS_Store
+
+# Site (Astro)
+site/dist
+site/node_modules
+site/.astro

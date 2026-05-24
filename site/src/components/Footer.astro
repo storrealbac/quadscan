@@ -1,0 +1,42 @@
+---
+const year = new Date().getFullYear();
+---
+
+<footer class="border-t border-[var(--border)] mt-24">
+  <div
+    class="mx-auto max-w-screen-2xl px-6 py-8 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 text-xs text-[var(--muted-foreground)]"
+  >
+    <div class="flex flex-col gap-1">
+      <p>
+        MIT &copy; {year} <a
+          href="https://github.com/storrealbac"
+          class="hover:text-[var(--foreground)] transition-colors"
+          target="_blank"
+          rel="noreferrer">Sebastian Torrealba</a
+        >
+      </p>
+      <p>
+        Model: <a
+          href="https://github.com/DocsaidLab/DocAligner"
+          class="hover:text-[var(--foreground)] transition-colors"
+          target="_blank"
+          rel="noreferrer">DocAligner</a
+        > by DocsaidLab, Apache 2.0.
+      </p>
+    </div>
+    <div class="flex items-center gap-4">
+      <a
+        href="https://www.npmjs.com/package/quadscan"
+        class="hover:text-[var(--foreground)] transition-colors"
+        target="_blank"
+        rel="noreferrer">npm</a
+      >
+      <a
+        href="https://github.com/storrealbac/quadscan"
+        class="hover:text-[var(--foreground)] transition-colors"
+        target="_blank"
+        rel="noreferrer">GitHub</a
+      >
+    </div>
+  </div>
+</footer>

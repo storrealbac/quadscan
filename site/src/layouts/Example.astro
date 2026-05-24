@@ -1,0 +1,55 @@
+---
+import Base from './Base.astro';
+
+interface Props {
+  title: string;
+  description: string;
+}
+
+const { title, description } = Astro.props;
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+const path = Astro.url.pathname.replace(/\/$/, '');
+
+const tabs = [
+  { label: 'Basic', href: `${base}/examples/basic` },
+  { label: 'Webcam', href: `${base}/examples/webcam` },
+  { label: 'Manual corners', href: `${base}/examples/manual-corners` },
+];
+---
+
+<Base title={`${title} · quadscan examples`} description={description}>
+  <div class="mx-auto max-w-screen-2xl px-6 pt-10 pb-20">
+    <header class="mb-8 max-w-3xl">
+      <p class="font-mono text-xs uppercase tracking-wider text-[var(--muted-foreground)] mb-2">
+        Example
+      </p>
+      <h1 class="text-3xl md:text-4xl font-semibold tracking-tight mb-3">{title}</h1>
+      <p class="text-[var(--muted-foreground)] text-base leading-relaxed">{description}</p>
+    </header>
+
+    <div class="border-b border-[var(--border)] mb-8">
+      <nav class="flex gap-1">
+        {
+          tabs.map((tab) => {
+            const active = path === tab.href;
+            return (
+              <a
+                href={tab.href}
+                class:list={[
+                  'px-4 py-2 text-sm transition-colors border-b-2 -mb-px',
+                  active
+                    ? 'text-[var(--foreground)] font-medium border-[var(--foreground)]'
+                    : 'text-[var(--muted-foreground)] hover:text-[var(--foreground)] border-transparent',
+                ]}
+              >
+                {tab.label}
+              </a>
+            );
+          })
+        }
+      </nav>
+    </div>
+
+    <slot />
+  </div>
+</Base>

@@ -1,0 +1,40 @@
+---
+import { Code } from 'astro:components';
+import { CopyButton } from './CopyButton';
+
+interface Props {
+  code: string;
+  lang?: 'ts' | 'js' | 'bash' | 'html' | 'json' | 'tsx';
+  /** Show the copy button. Default true. */
+  copy?: boolean;
+  /** Optional filename / label shown in the header. */
+  title?: string;
+}
+
+const { code, lang = 'ts', copy = true, title } = Astro.props;
+---
+
+<div class="not-prose group relative overflow-hidden rounded-lg border border-[var(--border)] bg-[var(--card)]">
+  {
+    title && (
+      <div class="flex items-center justify-between border-b border-[var(--border)] px-4 py-2">
+        <span class="font-mono text-xs text-[var(--muted-foreground)]">{title}</span>
+        {copy && <CopyButton text={code} client:visible />}
+      </div>
+    )
+  }
+  {
+    !title && copy && (
+      <div class="absolute right-3 top-3 z-10 opacity-0 group-hover:opacity-100 transition-opacity">
+        <CopyButton text={code} client:visible />
+      </div>
+    )
+  }
+  <div class="text-sm">
+    <Code
+      code={code.trim()}
+      lang={lang}
+      themes={{ light: 'github-light', dark: 'github-dark' }}
+    />
+  </div>
+</div>

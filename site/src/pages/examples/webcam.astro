@@ -1,0 +1,251 @@
+---
+import Example from '@/layouts/Example.astro';
+import ShowSource from '@/components/ShowSource.astro';
+
+const source = `import { Quadscan } from 'quadscan';
+
+const video = document.querySelector('video')!;
+const overlay = document.querySelector('canvas')!;
+const ctx = overlay.getContext('2d')!;
+
+const stream = await navigator.mediaDevices.getUserMedia({ video: true });
+video.srcObject = stream;
+await video.play();
+overlay.width = video.videoWidth;
+overlay.height = video.videoHeight;
+
+const q = new Quadscan();
+await q.initialize();
+
+const timer = setInterval(async () => {
+  const r = await q.scan(video, { mode: 'detect' });
+  ctx.clearRect(0, 0, overlay.width, overlay.height);
+  if (!r.success) return;
+
+  const { topLeft, topRight, bottomRight, bottomLeft } = r.corners;
+  ctx.strokeStyle = 'currentColor';
+  ctx.lineWidth = 4;
+  ctx.beginPath();
+  ctx.moveTo(topLeft.x, topLeft.y);
+  ctx.lineTo(topRight.x, topRight.y);
+  ctx.lineTo(bottomRight.x, bottomRight.y);
+  ctx.lineTo(bottomLeft.x, bottomLeft.y);
+  ctx.closePath();
+  ctx.stroke();
+}, 500);
+
+// Cleanup
+function stop() {
+  clearInterval(timer);
+  for (const t of stream.getTracks()) t.stop();
+  q.dispose();
+}`;
+---
+
+<Example
+  title="Real-time webcam"
+  description="Continuous corner detection from getUserMedia, drawn on an overlay every 500 ms."
+>
+  <div id="webcam-root">
+    <div class="rounded-lg border border-[var(--border)] bg-[var(--card)] overflow-hidden">
+      <div class="border-b border-[var(--border)] px-4 py-2 flex items-center justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <span
+            id="cam-indicator"
+            class="inline-block h-2 w-2 rounded-full bg-[var(--muted-foreground)]"
+          ></span>
+          <span id="cam-status" class="font-mono text-xs text-[var(--muted-foreground)]"
+            >Camera off</span>
+        </div>
+        <div class="flex items-center gap-2">
+          <button
+            id="start-btn"
+            type="button"
+            class="inline-flex h-8 items-center gap-1.5 rounded-md bg-[var(--primary)] text-[var(--primary-foreground)] px-3 text-xs font-medium hover:bg-[var(--primary)]/90 transition-colors"
+          >
+            Start camera
+          </button>
+          <button
+            id="stop-btn"
+            type="button"
+            disabled
+            class="inline-flex h-8 items-center gap-1.5 rounded-md border border-[var(--border)] px-3 text-xs font-medium hover:bg-[var(--accent)] transition-colors disabled:opacity-50 disabled:pointer-events-none"
+          >
+            Stop
+          </button>
+        </div>
+      </div>
+      <div class="relative bg-black min-h-[300px] flex items-center justify-center">
+        <video
+          id="cam-video"
+          autoplay
+          playsinline
+          muted
+          class="max-w-full max-h-[600px] block"></video>
+        <canvas id="cam-overlay" class="absolute inset-0 m-auto pointer-events-none text-lime-400"></canvas>
+        <p id="cam-placeholder" class="text-sm text-zinc-500">
+          Click "Start camera" to begin
+        </p>
+      </div>
+      <div class="border-t border-[var(--border)] px-4 py-3 grid grid-cols-3 gap-4 text-xs">
+        <div>
+          <p class="text-[var(--muted-foreground)] mb-0.5">FPS</p>
+          <p id="cam-fps" class="font-mono tabular-nums">-</p>
+        </div>
+        <div>
+          <p class="text-[var(--muted-foreground)] mb-0.5">Confidence</p>
+          <p id="cam-conf" class="font-mono tabular-nums">-</p>
+        </div>
+        <div>
+          <p class="text-[var(--muted-foreground)] mb-0.5">Inference</p>
+          <p id="cam-infer" class="font-mono tabular-nums">-</p>
+        </div>
+      </div>
+    </div>
+
+    <p class="mt-4 text-xs text-[var(--muted-foreground)]">
+      Tip: hold a document in front of the camera. The overlay outlines the detected quad in real time.
+      The model runs entirely in your browser. No frames leave this page.
+    </p>
+  </div>
+
+  <ShowSource code={source} lang="ts" />
+</Example>
+
+<script>
+  import { Quadscan } from '../../../../src';
+  import type { ScanResult } from '../../../../src';
+
+  const video = document.getElementById('cam-video') as HTMLVideoElement;
+  const overlay = document.getElementById('cam-overlay') as HTMLCanvasElement;
+  const startBtn = document.getElementById('start-btn') as HTMLButtonElement;
+  const stopBtn = document.getElementById('stop-btn') as HTMLButtonElement;
+  const camStatus = document.getElementById('cam-status')!;
+  const camIndicator = document.getElementById('cam-indicator')!;
+  const camPlaceholder = document.getElementById('cam-placeholder')!;
+  const fpsEl = document.getElementById('cam-fps')!;
+  const confEl = document.getElementById('cam-conf')!;
+  const inferEl = document.getElementById('cam-infer')!;
+
+  let q: Quadscan | null = null;
+  let stream: MediaStream | null = null;
+  let timer: number | null = null;
+  let busy = false;
+  let frameTimes: number[] = [];
+
+  startBtn.addEventListener('click', start);
+  stopBtn.addEventListener('click', stop);
+  window.addEventListener('beforeunload', stop);
+
+  async function start() {
+    startBtn.disabled = true;
+    camStatus.textContent = 'Requesting camera…';
+    camIndicator.className = 'inline-block h-2 w-2 rounded-full bg-amber-500';
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: 'environment' },
+      });
+      video.srcObject = stream;
+      await video.play();
+      overlay.width = video.videoWidth;
+      overlay.height = video.videoHeight;
+      camPlaceholder.style.display = 'none';
+
+      camStatus.textContent = 'Loading model…';
+      q = new Quadscan();
+      await q.initialize();
+
+      camStatus.textContent = 'Detecting';
+      camIndicator.className = 'inline-block h-2 w-2 rounded-full bg-lime-400 animate-pulse';
+      stopBtn.disabled = false;
+
+      timer = window.setInterval(tick, 500);
+    } catch (err) {
+      camStatus.textContent = `Error: ${(err as Error).message}`;
+      camIndicator.className = 'inline-block h-2 w-2 rounded-full bg-red-500';
+      startBtn.disabled = false;
+      stop();
+    }
+  }
+
+  function stop() {
+    if (timer !== null) {
+      window.clearInterval(timer);
+      timer = null;
+    }
+    if (stream) {
+      for (const t of stream.getTracks()) t.stop();
+      stream = null;
+    }
+    if (q) {
+      q.dispose();
+      q = null;
+    }
+    video.srcObject = null;
+    overlay.getContext('2d')!.clearRect(0, 0, overlay.width, overlay.height);
+    startBtn.disabled = false;
+    stopBtn.disabled = true;
+    camStatus.textContent = 'Camera off';
+    camIndicator.className = 'inline-block h-2 w-2 rounded-full bg-[var(--muted-foreground)]';
+    camPlaceholder.style.display = '';
+    fpsEl.textContent = '-';
+    confEl.textContent = '-';
+    inferEl.textContent = '-';
+    frameTimes = [];
+  }
+
+  async function tick() {
+    if (!q || busy || video.readyState < 2) return;
+    busy = true;
+    const t0 = performance.now();
+    try {
+      const r: ScanResult = await q.scan(video, { mode: 'detect', minDetectionConfidence: 0.3 });
+      const dt = performance.now() - t0;
+      frameTimes.push(dt);
+      if (frameTimes.length > 8) frameTimes.shift();
+      const avg = frameTimes.reduce((a, b) => a + b, 0) / frameTimes.length;
+      fpsEl.textContent = (1000 / Math.max(avg, 1)).toFixed(1);
+      const infer = r.timings.find((t) => t.step === 'inference');
+      inferEl.textContent = infer ? `${infer.ms.toFixed(0)} ms` : '-';
+
+      const ctx = overlay.getContext('2d')!;
+      ctx.clearRect(0, 0, overlay.width, overlay.height);
+      if (!r.success) {
+        confEl.textContent = '-';
+        return;
+      }
+      confEl.textContent = r.confidence!.toFixed(2);
+
+      const { topLeft, topRight, bottomRight, bottomLeft } = r.corners!;
+      ctx.strokeStyle = '#a3e635';
+      ctx.lineWidth = 4;
+      ctx.lineJoin = 'round';
+      ctx.beginPath();
+      ctx.moveTo(topLeft.x, topLeft.y);
+      ctx.lineTo(topRight.x, topRight.y);
+      ctx.lineTo(bottomRight.x, bottomRight.y);
+      ctx.lineTo(bottomLeft.x, bottomLeft.y);
+      ctx.closePath();
+      ctx.stroke();
+      ctx.fillStyle = '#a3e635';
+      for (const c of [topLeft, topRight, bottomRight, bottomLeft]) {
+        ctx.beginPath();
+        ctx.arc(c.x, c.y, 8, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    } catch (err) {
+      console.error(err);
+    } finally {
+      busy = false;
+    }
+  }
+</script>
+
+<style>
+  /* Scale the overlay to match the rendered video size. */
+  #cam-overlay {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+  }
+</style>

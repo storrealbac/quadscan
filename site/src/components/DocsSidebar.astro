@@ -1,0 +1,71 @@
+---
+import { getCollection } from 'astro:content';
+
+const all = await getCollection('docs');
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+const current = Astro.url.pathname.replace(/\/$/, '');
+
+interface Item {
+  title: string;
+  slug: string;
+  order: number;
+}
+
+const groups = new Map<string, Item[]>();
+for (const entry of all) {
+  const group = entry.data.group;
+  if (!groups.has(group)) groups.set(group, []);
+  groups.get(group)!.push({
+    title: entry.data.title,
+    slug: entry.id,
+    order: entry.data.order,
+  });
+}
+
+// Maintain insertion order: Introduction, Recipes, Reference
+const GROUP_ORDER = ['Introduction', 'Recipes', 'Reference'];
+const orderedGroups = GROUP_ORDER.filter((g) => groups.has(g)).concat(
+  Array.from(groups.keys()).filter((g) => !GROUP_ORDER.includes(g)),
+);
+
+for (const items of groups.values()) {
+  items.sort((a, b) => a.order - b.order);
+}
+---
+
+<aside class="hidden lg:block w-64 shrink-0">
+  <div class="sticky top-20 max-h-[calc(100vh-6rem)] overflow-y-auto pb-10 pr-4">
+    <nav class="space-y-6">
+      {
+        orderedGroups.map((group) => (
+          <div>
+            <h4 class="font-mono text-xs uppercase tracking-wider text-[var(--muted-foreground)] mb-2 px-2">
+              {group}
+            </h4>
+            <ul class="space-y-0.5">
+              {groups.get(group)!.map((item) => {
+                const href = `${base}/docs/${item.slug}`;
+                const active = current === href;
+                return (
+                  <li>
+                    <a
+                      href={href}
+                      class:list={[
+                        'block rounded-md px-2 py-1 text-sm transition-colors',
+                        active
+                          ? 'bg-[var(--accent)] text-[var(--accent-foreground)] font-medium'
+                          : 'text-[var(--muted-foreground)] hover:text-[var(--foreground)]',
+                      ]}
+                    >
+                      {item.title}
+                    </a>
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+        ))
+      }
+    </nav>
+  </div>
+</aside>
