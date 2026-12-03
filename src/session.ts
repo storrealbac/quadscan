@@ -105,7 +105,12 @@ export async function loadSession(
 
   emitProgress(onProgress, { phase: 'model-compile' });
   const ort = await import('onnxruntime-web/wasm');
-  ort.env.wasm.wasmPaths = opts.wasmPaths ?? DEFAULT_WASM_PATHS;
+  // ORT imports its `.mjs` loader relative to the script it runs from, so a
+  // relative `wasmPaths` would resolve against the CDN for the <script> build.
+  ort.env.wasm.wasmPaths =
+    opts.wasmPaths !== undefined
+      ? new URL(opts.wasmPaths, document.baseURI).href
+      : DEFAULT_WASM_PATHS;
   const session = await ort.InferenceSession.create(buffer, {
     executionProviders: opts.executionProviders ?? ['wasm'],
     graphOptimizationLevel: 'all',
