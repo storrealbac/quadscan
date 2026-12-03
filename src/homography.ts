@@ -1,3 +1,4 @@
+import { DegenerateQuadError } from './errors';
 import type { Point } from './types';
 
 /**
@@ -9,7 +10,7 @@ export type Homography = Float64Array;
 
 /**
  * Compute the 3×3 homography that maps `src` (4 points) → `dst` (4 points) via DLT.
- * Throws if the resulting linear system is singular (collinear / degenerate inputs).
+ * @throws DegenerateQuadError if the linear system is singular (collinear / coincident inputs).
  */
 export function computeHomography(src: Point[], dst: Point[]): Homography {
   if (src.length !== 4 || dst.length !== 4) {
@@ -62,7 +63,9 @@ function solve8(A: number[][], b: number[]): number[] {
       }
     }
     if (pivotVal < 1e-12) {
-      throw new Error('solve8: singular matrix (degenerate correspondences)');
+      throw new DegenerateQuadError(
+        'The four corners do not define a perspective transform (collinear or coincident corners).',
+      );
     }
     if (pivot !== col) {
       [M[col], M[pivot]] = [M[pivot]!, M[col]!];

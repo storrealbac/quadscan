@@ -11,7 +11,7 @@ export default defineConfig({
     target: 'es2022',
     minify: 'esbuild',
     lib: {
-      entry: resolve(__dirname, 'src/index.ts'),
+      entry: resolve(__dirname, isIife ? 'src/iife.ts' : 'src/index.ts'),
       name: 'Quadscan',
       formats: isIife ? ['iife'] : ['es'],
       fileName: () => (isIife ? 'quadscan.iife.js' : 'quadscan.js'),
@@ -20,10 +20,11 @@ export default defineConfig({
       // ESM keeps onnxruntime-web external (consumer's bundler handles it).
       // IIFE inlines everything via inlineDynamicImports for a self-contained
       // CDN drop-in (`<script src="quadscan.iife.js">`).
-      external: isIife ? [] : ['onnxruntime-web'],
+      external: isIife ? [] : [/^onnxruntime-web(\/.*)?$/],
       output: isIife
         ? {
             inlineDynamicImports: true,
+            exports: 'default',
             globals: {},
           }
         : {},

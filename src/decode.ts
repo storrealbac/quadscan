@@ -60,9 +60,11 @@ export function decodeCorners(
     const cxH = sumW > 0 ? sumX / sumW : px;
     const cyH = sumW > 0 ? sumY / sumW : py;
 
+    // Heatmap cell i covers source pixels [i·s, (i+1)·s); its centre is (i + 0.5)·s - 0.5
+    // in pixel-centre coordinates, the same mapping as resizing the heatmap to the source.
     corners.push({
-      x: cxH * sx,
-      y: cyH * sy,
+      x: (cxH + 0.5) * sx - 0.5,
+      y: (cyH + 0.5) * sy - 0.5,
       confidence: maxV,
     });
   }

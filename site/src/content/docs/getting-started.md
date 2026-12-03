@@ -29,14 +29,17 @@ Rollup, Parcel, Bun, …). The package is `sideEffects: false` and ships ESM.
 Or, no bundler:
 
 ```html
-<script src="https://cdn.jsdelivr.net/npm/quadscan/dist/quadscan.iife.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/quadscan@1/dist/quadscan.iife.js"></script>
 <script>
-  const r = await Quadscan.scan(image);
-  console.log(r.corners); // { topLeft, topRight, bottomRight, bottomLeft }
+  Quadscan.scan(image).then((r) => {
+    console.log(r.corners); // { topLeft, topRight, bottomRight, bottomLeft }
+  });
 </script>
 ```
 
-The IIFE build inlines `onnxruntime-web` and exposes a global `Quadscan`.
+The IIFE build inlines the `onnxruntime-web` JavaScript and exposes the
+`Quadscan` class as a global. The error classes are on it too
+(`Quadscan.ModelLoadError`, …).
 
 ## Hello world
 
@@ -54,12 +57,12 @@ if (result.success) {
 ```
 
 That's it. The static `Quadscan.scan()` lazily instantiates a singleton on
-first call: the ~330 KB `onnxruntime-web` runtime and the 4.5 MB DocAligner
-model are fetched once and cached by the browser.
+first call: the `onnxruntime-web` WASM runtime (~2 MB compressed) and the
+4.5 MB DocAligner model are fetched once and cached by the browser.
 
 ## What you'll see
 
-`scan()` returns a [`ScanResult`](./api#scanresult):
+`scan()` returns a [`ScanResult`](/docs/api#scanresult):
 
 ```ts
 {
@@ -76,13 +79,13 @@ model are fetched once and cached by the browser.
 A failed detection (no document found) comes back as
 `{ success: false, message }`, **not** an exception. True system errors
 (network failure loading the model, malformed input) **do** throw. See
-[Troubleshooting](./troubleshooting).
+[Troubleshooting](/docs/troubleshooting).
 
 ## What to read next
 
-- [API reference](./api): full surface area of the `Quadscan` class.
-- [Real-time webcam](./recipes/webcam): warm instance + `mode: 'detect'`.
-- [Manual corner correction](./recipes/manual-corners): `Quadscan.extract`
+- [API reference](/docs/api): full surface area of the `Quadscan` class.
+- [Real-time webcam](/docs/recipes/webcam): warm instance + `mode: 'detect'`.
+- [Manual corner correction](/docs/recipes/manual-corners): `Quadscan.extract`
   with user-provided corners.
-- [Self-hosting model and WASM](./recipes/self-hosting): bundle the model
+- [Self-hosting model and WASM](/docs/recipes/self-hosting): bundle the model
   and ORT runtime as your own assets.
