@@ -27,10 +27,12 @@ export class QuadscanError extends Error {
 export class ModelLoadError extends QuadscanError {
   override readonly name = 'ModelLoadError';
 
-  constructor(url: string, status?: number, cause?: unknown) {
+  constructor(url: string, status?: number, cause?: unknown, stage: 'fetch' | 'compile' = 'fetch') {
     const statusPart = status !== undefined ? ` (HTTP ${status})` : '';
     super(
-      `Could not fetch model from ${url}${statusPart}. Check the URL, the host CORS headers, or pre-bundle the .onnx as a static asset.`,
+      stage === 'fetch'
+        ? `Could not fetch model from ${url}${statusPart}. Check the URL, the host CORS headers, or pre-bundle the .onnx as a static asset.`
+        : `Could not compile model from ${url}: ${cause instanceof Error ? cause.message : String(cause)}. Check that the URL serves the .onnx file and that \`wasmPaths\` serves the ORT runtime.`,
       'MODEL_LOAD_FAILED',
       cause,
     );
@@ -44,10 +46,12 @@ export class ModelLoadError extends QuadscanError {
 export class InvalidInputError extends QuadscanError {
   override readonly name = 'InvalidInputError';
 
-  constructor(receivedType: string) {
+  constructor(receivedType: string, message?: string, cause?: unknown) {
     super(
-      `Expected an HTMLImageElement, HTMLCanvasElement, HTMLVideoElement, ImageBitmap, ImageData, Blob, or File. Got: ${receivedType}.`,
+      message ??
+        `Expected an HTMLImageElement, HTMLCanvasElement, HTMLVideoElement, ImageBitmap, ImageData, Blob, or File. Got: ${receivedType}.`,
       'INVALID_INPUT',
+      cause,
     );
   }
 }

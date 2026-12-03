@@ -25,10 +25,15 @@ try { await Quadscan.scan(file); }
 catch (err) {
   if (err instanceof ModelLoadError) {
     // err.message includes URL + status
-    // err.cause is the underlying fetch error (TypeError, AbortError, ...)
+    // err.cause is the underlying fetch or ORT error
   }
 }
 ```
+
+`ModelLoadError: Could not compile model from ...` means the download
+worked but ORT couldn't create a session: the URL served something that
+isn't the `.onnx` (an HTML error page, say), or `wasmPaths` doesn't serve
+the ORT runtime.
 
 ## ORT `wasmPaths` 404s
 
@@ -80,7 +85,8 @@ don't form a convex quad, `scan()` returns `{ success: false }` instead.
 
 Standard DOM behavior: pass an `AbortSignal` in `ScanOptions` and call
 `controller.abort()`. `scan()` throws `DOMException('AbortError')` at the
-next checkpoint.
+next checkpoint. Aborting one scan doesn't affect other scans on the same
+instance, even while they share the model download.
 
 ```ts
 const ctrl = new AbortController();

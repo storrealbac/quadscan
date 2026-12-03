@@ -1,4 +1,5 @@
-import { applyHomography, computeHomography } from './homography';
+import { DegenerateQuadError } from './errors';
+import { computeHomography } from './homography';
 import type { CornerPoints, Point } from './types';
 
 /**
@@ -19,8 +20,8 @@ export function warp(
 
   let outW = Math.round(Math.max(widthTop, widthBot));
   let outH = Math.round(Math.max(heightLeft, heightRight));
-  if (outW <= 0 || outH <= 0) {
-    throw new Error('warp: degenerate quad (zero-length sides)');
+  if (!(outW > 0 && outH > 0)) {
+    throw new DegenerateQuadError('The four corners span less than one pixel.');
   }
 
   const longest = Math.max(outW, outH);
@@ -38,7 +39,7 @@ export function warp(
   ];
   const srcPoints: Point[] = [tl, tr, br, bl];
   // dst → src so we can sample for each output pixel.
-  const Hinv = computeHomography(dstPoints, srcPoints);
+  const H = computeHomography(dstPoints, srcPoints);
 
   const srcCtx = source.getContext('2d');
   if (!srcCtx) throw new Error('warp: source canvas has no 2D context');
@@ -57,9 +58,9 @@ export function warp(
 
   for (let y = 0; y < outH; y++) {
     for (let x = 0; x < outW; x++) {
-      const sp = applyHomography(Hinv, x, y);
-      const sx = sp.x;
-      const sy = sp.y;
+      const w = H[6]! * x + H[7]! * y + H[8]!;
+      const sx = (H[0]! * x + H[1]! * y + H[2]!) / w;
+      const sy = (H[3]! * x + H[4]! * y + H[5]!) / w;
 
       // Out-of-bounds → leave transparent black (createImageData zero-inits).
       if (sx < 0 || sy < 0 || sx > srcW - 1 || sy > srcH - 1) continue;

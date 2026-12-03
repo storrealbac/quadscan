@@ -1,3 +1,5 @@
+import { QuadscanError } from './errors';
+
 export interface InferenceOutput {
   data: Float32Array;
   dims: readonly number[];
@@ -13,8 +15,9 @@ export async function runInference(
   const out = await session.run({ img: tensor });
   const heatmap = out.heatmap;
   if (!heatmap) {
-    throw new Error(
+    throw new QuadscanError(
       `Model output missing expected "heatmap" tensor. Got: [${Object.keys(out).join(', ')}].`,
+      'UNSUPPORTED_MODEL',
     );
   }
   return {
