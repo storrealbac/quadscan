@@ -93,12 +93,16 @@ jobs:
             echo "## Commits"
             git log --no-merges --reverse --format='- %s (%h)' "origin/main..$DEV_SHA"
           } > body.md
-          number=$(gh pr list --base main --head dev --state open --json number --jq '.[0].number // empty')
+          find_pr() {
+            gh pr list --base main --head dev --state open --json number,isCrossRepository \
+              --jq '[.[] | select(.isCrossRepository | not)][0].number // empty'
+          }
+          number=$(find_pr)
           if [ -n "$number" ]; then
             gh pr edit "$number" --body-file body.md
           else
             gh pr create --base main --head dev --title "Release: promote dev to main" --body-file body.md
-            number=$(gh pr list --base main --head dev --state open --json number --jq '.[0].number')
+            number=$(find_pr)
           fi
           url=$(gh pr view "$number" --json url --jq .url)
           echo "Pull request: $url" >> "$GITHUB_STEP_SUMMARY"
