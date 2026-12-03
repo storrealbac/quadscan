@@ -1,0 +1,118 @@
+name: Promote dev to main
+
+# Run from Actions → "Promote dev to main" → Run workflow.
+#   pull-request: opens (or refreshes) a dev → main PR to review and merge.
+#   fast-forward: moves main to dev directly, then deploys the site.
+# Both build and check dev first.
+#
+# Without setup, the workflow uses GITHUB_TOKEN, which needs "Allow GitHub
+# Actions to create and approve pull requests" (Settings → Actions → General)
+# for pull-request, and cannot push workflow-file changes for fast-forward.
+# A PROMOTE_TOKEN secret (fine-grained PAT: contents, pull requests and
+# workflows read/write on this repo) lifts both limits and lets the PR run CI.
+
+on:
+  workflow_dispatch:
+    inputs:
+      method:
+        description: How to promote dev
+        type: choice
+        options: [pull-request, fast-forward]
+        default: pull-request
+
+concurrency:
+  group: promote-dev
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    outputs:
+      sha: ${{ steps.sha.outputs.sha }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: dev
+      - id: sha
+        run: echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+          cache-dependency-path: |
+            package-lock.json
+            site/package-lock.json
+      - run: npm ci
+      - name: Lint and type check
+        run: npm run check
+      - name: Build library
+        run: npm run build
+      - name: Install site dependencies
+        working-directory: site
+        run: npm ci
+      - name: Build site
+        working-directory: site
+        run: npm run build
+
+  promote:
+    needs: verify
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+      actions: write
+    env:
+      GH_TOKEN: ${{ secrets.PROMOTE_TOKEN || github.token }}
+      HAS_PROMOTE_TOKEN: ${{ secrets.PROMOTE_TOKEN != '' }}
+      GH_REPO: ${{ github.repository }}
+      DEV_SHA: ${{ needs.verify.outputs.sha }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          token: ${{ secrets.PROMOTE_TOKEN || github.token }}
+
+      - name: Compare dev with main
+        id: compare
+        run: |
+          ahead=$(git rev-list --count "origin/main..$DEV_SHA")
+          echo "ahead=$ahead" >> "$GITHUB_OUTPUT"
+          if [ "$ahead" = 0 ]; then
+            echo "::notice::main already contains dev; nothing to promote."
+          fi
+
+      - name: Open or refresh the dev → main pull request
+        if: inputs.method == 'pull-request' && steps.compare.outputs.ahead != '0'
+        run: |
+          {
+            echo "Promotes \`dev\` (${DEV_SHA::7}) to \`main\`. Lint, type check, library and site builds passed on this commit."
+            echo
+            echo "## Commits"
+            git log --no-merges --reverse --format='- %s (%h)' "origin/main..$DEV_SHA"
+          } > body.md
+          number=$(gh pr list --base main --head dev --state open --json number --jq '.[0].number // empty')
+          if [ -n "$number" ]; then
+            gh pr edit "$number" --body-file body.md
+          else
+            gh pr create --base main --head dev --title "Release: promote dev to main" --body-file body.md
+            number=$(gh pr list --base main --head dev --state open --json number --jq '.[0].number')
+          fi
+          url=$(gh pr view "$number" --json url --jq .url)
+          echo "Pull request: $url" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Fast-forward main to dev
+        if: inputs.method == 'fast-forward' && steps.compare.outputs.ahead != '0'
+        run: |
+          if ! git merge-base --is-ancestor origin/main "$DEV_SHA"; then
+            echo "::error::main has commits that dev lacks; merge main into dev first, or use pull-request."
+            exit 1
+          fi
+          git push origin "$DEV_SHA:refs/heads/main"
+          # A push made with GITHUB_TOKEN doesn't trigger the deploy workflow.
+          if [ "$HAS_PROMOTE_TOKEN" != true ]; then
+            gh workflow run deploy-pages.yml --ref main
+          fi
+          echo "main fast-forwarded to ${DEV_SHA::7}." >> "$GITHUB_STEP_SUMMARY"
