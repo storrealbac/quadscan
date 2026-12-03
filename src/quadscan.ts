@@ -108,7 +108,16 @@ export class Quadscan {
    */
   async scan(input: ScanInput, callerOptions: ScanOptions = {}): Promise<ScanResult> {
     // Snapshot: the caller may reuse and mutate the object for the next scan.
-    const options = { ...callerOptions };
+    // Read each field explicitly so getters (e.g. on a class instance) count.
+    const options: ScanSnapshot = {
+      mode: callerOptions.mode,
+      output: callerOptions.output,
+      maxOutputDimension: callerOptions.maxOutputDimension,
+      minDetectionConfidence: callerOptions.minDetectionConfidence,
+      signal: callerOptions.signal,
+      onProgress: callerOptions.onProgress,
+      debug: callerOptions.debug,
+    };
     const mode = options.mode ?? 'detect';
     const outputFormat = options.output ?? 'canvas';
     const maxDim = validateMaxDim(options.maxOutputDimension);
@@ -133,7 +142,7 @@ export class Quadscan {
   async #detect(
     loaded: LoadedSession,
     input: ScanInput,
-    options: ScanOptions,
+    options: ScanSnapshot,
     mode: NonNullable<ScanOptions['mode']>,
     outputFormat: NonNullable<ScanOptions['output']>,
     maxDim: number,
@@ -392,6 +401,8 @@ export class Quadscan {
     if (this.#slot === slot) this.#slot = null;
   }
 }
+
+type ScanSnapshot = { [K in keyof ScanOptions]-?: ScanOptions[K] | undefined };
 
 /**
  * One model load and the session it produces. `users` counts the calls that
