@@ -88,10 +88,16 @@ jobs:
         if: inputs.method == 'pull-request' && steps.compare.outputs.ahead != '0'
         run: |
           {
-            echo "Promotes \`dev\` (${DEV_SHA::7}) to \`main\`. Lint, type check, library and site builds passed on this commit."
+            echo "Promotes \`dev\` to \`main\`. Lint, type check, library and site builds passed on ${DEV_SHA::7}."
+            tip=$(git rev-parse origin/dev)
+            if [ "$tip" != "$DEV_SHA" ]; then
+              echo
+              echo "> [!WARNING]"
+              echo "> \`dev\` moved to ${tip::7} after the check; commits after ${DEV_SHA::7} were not checked by this run."
+            fi
             echo
             echo "## Commits"
-            git log --no-merges --reverse --format='- %s (%h)' "origin/main..$DEV_SHA"
+            git log --no-merges --reverse --format='- %s (%h)' origin/main..origin/dev
           } > body.md
           find_pr() {
             gh pr list --base main --head dev --state open --json number,isCrossRepository \
