@@ -82,3 +82,9 @@ worker-src 'self' blob:;
 `wasm-unsafe-eval` is required by `onnxruntime-web`'s WASM execution
 provider. `worker-src 'self' blob:` is needed because ORT spawns its
 threaded worker from a Blob URL.
+
+With the default `wasmPaths`, ORT imports its `.mjs` loader script from
+jsDelivr, so a CSP that keeps `https://cdn.jsdelivr.net` out of
+`script-src` makes model loading fail. Either self-host the runtime as
+in step 2, or add `https://cdn.jsdelivr.net` to both `script-src` and
+`connect-src`.
