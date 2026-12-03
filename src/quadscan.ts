@@ -106,7 +106,9 @@ export class Quadscan {
    * @throws InvalidInputError if `input` is none of the supported types.
    * @throws DOMException('AbortError') if `options.signal` was aborted.
    */
-  async scan(input: ScanInput, options: ScanOptions = {}): Promise<ScanResult> {
+  async scan(input: ScanInput, callerOptions: ScanOptions = {}): Promise<ScanResult> {
+    // Snapshot: the caller may reuse and mutate the object for the next scan.
+    const options = { ...callerOptions };
     const mode = options.mode ?? 'detect';
     const outputFormat = options.output ?? 'canvas';
     const maxDim = validateMaxDim(options.maxOutputDimension);
