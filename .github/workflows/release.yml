@@ -1,0 +1,153 @@
+name: Release
+
+# Run from Actions → "Release" → Run workflow, with the branch set to main.
+# It releases what is on main:
+#   1. checks and builds main,
+#   2. bumps package.json (patch/minor/major) and tags vX.Y.Z,
+#   3. publishes to npm (jsDelivr's npm and GitHub mirrors then serve the
+#      <script> build and the models for that version),
+#   4. pushes the commit and the tag to main, and merges main back into dev,
+#   5. creates the GitHub release, redeploys the site and purges jsDelivr's
+#      cached "latest" / "@major" files.
+# With dry-run, it stops after `npm publish --dry-run` and pushes nothing.
+#
+# npm auth: either configure trusted publishing on npmjs.com (package
+# settings → Trusted publisher → GitHub Actions, workflow "release.yml"), or
+# add an NPM_TOKEN secret with publish rights.
+# Pushing to main uses PROMOTE_TOKEN when set, like promote-dev.yml.
+
+on:
+  workflow_dispatch:
+    inputs:
+      bump:
+        description: Version bump
+        type: choice
+        options: [patch, minor, major]
+        default: patch
+      dry-run:
+        description: Dry run (build and pack only, push and publish nothing)
+        type: boolean
+        default: false
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  release:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      actions: write
+      id-token: write
+    env:
+      GH_TOKEN: ${{ secrets.PROMOTE_TOKEN || github.token }}
+      GH_REPO: ${{ github.repository }}
+      HAS_PROMOTE_TOKEN: ${{ secrets.PROMOTE_TOKEN != '' }}
+      DRY_RUN: ${{ inputs.dry-run }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+          token: ${{ secrets.PROMOTE_TOKEN || github.token }}
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          registry-url: 'https://registry.npmjs.org'
+          cache: 'npm'
+          cache-dependency-path: |
+            package-lock.json
+            site/package-lock.json
+
+      # Trusted publishing needs npm >= 11.5.1; Node 22 ships npm 10.
+      - run: npm install -g npm@11
+
+      - run: npm ci
+      - name: Lint and type check
+        run: npm run check
+      - name: Build site
+        run: npm ci && npm run build
+        working-directory: site
+
+      - name: Bump version and tag
+        id: version
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          npm version "${{ inputs.bump }}" --no-git-tag-version
+          # npm rewrites package.json in its own style; put Biome's back.
+          npx biome format --write package.json
+          version=$(node -p 'require("./package.json").version')
+          if git ls-remote --exit-code --tags origin "refs/tags/v$version" >/dev/null; then
+            echo "::error::Tag v$version already exists on origin."
+            exit 1
+          fi
+          git commit -m "chore(release): v$version" package.json package-lock.json
+          git tag -a "v$version" -m "v$version"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "major=${version%%.*}" >> "$GITHUB_OUTPUT"
+
+      # prepack rebuilds dist/ with the new version baked into the model URLs.
+      - name: Publish to npm
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+        run: |
+          if [ "$DRY_RUN" = true ]; then
+            npm publish --dry-run
+          else
+            npm publish --provenance --access public
+          fi
+
+      - name: Push the release commit and tag
+        if: inputs.dry-run == false
+        run: |
+          git push origin HEAD:main "v${{ steps.version.outputs.version }}"
+          git fetch origin dev
+          git checkout -B dev origin/dev
+          if git merge --no-edit main; then
+            git push origin dev
+          else
+            git merge --abort
+            echo "::warning::Could not merge main back into dev; merge it by hand."
+          fi
+
+      - name: Create the GitHub release
+        if: inputs.dry-run == false
+        run: |
+          gh release create "v${{ steps.version.outputs.version }}" dist/quadscan.iife.js \
+            --title "v${{ steps.version.outputs.version }}" --generate-notes --verify-tag
+
+      # A push made with GITHUB_TOKEN doesn't trigger the deploy workflow.
+      - name: Redeploy the site
+        if: inputs.dry-run == false && env.HAS_PROMOTE_TOKEN != 'true'
+        run: gh workflow run deploy-pages.yml --ref main
+
+      - name: Purge jsDelivr's cached aliases
+        if: inputs.dry-run == false
+        run: |
+          for alias in quadscan "quadscan@${{ steps.version.outputs.major }}"; do
+            for file in dist/quadscan.js dist/quadscan.iife.js; do
+              curl -fsS "https://purge.jsdelivr.net/npm/$alias/$file" >/dev/null \
+                || echo "::warning::jsDelivr purge failed for $alias/$file"
+            done
+          done
+
+      - name: Summary
+        run: |
+          v=${{ steps.version.outputs.version }}
+          if [ "$DRY_RUN" = true ]; then
+            echo "Dry run for v$v: checks, build and npm pack passed. Nothing was pushed or published." >> "$GITHUB_STEP_SUMMARY"
+          else
+            {
+              echo "Released v$v"
+              echo "- npm: https://www.npmjs.com/package/quadscan/v/$v"
+              echo "- CDN: https://cdn.jsdelivr.net/npm/quadscan@$v/dist/quadscan.iife.js"
+              echo "- GitHub: https://github.com/$GH_REPO/releases/tag/v$v"
+            } >> "$GITHUB_STEP_SUMMARY"
+          fi
