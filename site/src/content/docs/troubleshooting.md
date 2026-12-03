@@ -12,7 +12,7 @@ group: Reference
 The `.onnx` couldn't be downloaded. Causes, in rough order of likelihood:
 
 - **Offline / blocked CDN.** Default model URL is jsdelivr. If your env
-  blocks it, [self-host](./recipes/self-hosting) and pass `modelUrl`.
+  blocks it, [self-host](/docs/recipes/self-hosting) and pass `modelUrl`.
 - **Wrong `modelUrl`.** Double-check the path; the error message includes
   the URL it tried.
 - **CORS.** Cross-origin model fetches need `Access-Control-Allow-Origin`

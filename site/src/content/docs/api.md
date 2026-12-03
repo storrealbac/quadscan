@@ -27,7 +27,7 @@ lazy internal singleton).
 | Option | Type | Default | Description |
 | --- | --- | --- | --- |
 | `model` | `'lcnet' \| 'fastvit'` | `'lcnet'` | Built-in preset. LCNet (4.5 MB) is fast and accurate; FastViT (13 MB) is more accurate on hard cases. |
-| `modelUrl` | `string` | resolved from `model` | Override the model URL entirely. Useful for self-hosting (see [Self-hosting recipe](./recipes/self-hosting)). |
+| `modelUrl` | `string` | resolved from `model` | Override the model URL entirely. Useful for self-hosting (see [Self-hosting recipe](/docs/recipes/self-hosting)). |
 | `normalization` | `'zero-one' \| 'minus-one-one'` | inferred from URL | Input normalization. LCNet wants `zero-one`, FastViT wants `minus-one-one`. The library guesses correctly for the bundled models; override if you bring a custom one. |
 | `executionProviders` | `Array<'wasm'>` | `['wasm']` | ORT execution providers. quadscan runs on the WASM backend only. |
 | `wasmPaths` | `string` | jsdelivr CDN | Where `onnxruntime-web` looks for its `.wasm` files. Override to self-host. |

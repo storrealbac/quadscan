@@ -50,7 +50,8 @@ if (!detect.success) return;
 
 let corners = detect.corners!; // mutable copy
 function onDragEnd() {
-  // re-warp without re-running the model
+  // re-warp without re-running the model. Pass the clean image, not a
+  // canvas you've drawn the handles or quad onto, or they end up in the scan.
   q.extract(canvas, corners).then((r) => {
     render(r.output); // your renderer of choice
   });
@@ -63,6 +64,7 @@ drag-handles widget.
 ## Output sizing
 
 `maxOutputDimension` caps the longer side of the warped canvas (default
-`2048`). The aspect ratio is preserved and derived from the average of the
-opposite sides of the input quad. The warp doesn't squash a landscape
+`2048`). The output width is the longer of the top and bottom edges, and
+the height the longer of the left and right edges; scaling to
+`maxOutputDimension` keeps that ratio. The warp doesn't squash a landscape
 doc into a portrait result.
