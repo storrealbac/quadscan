@@ -78,19 +78,3 @@ worker-src 'self' blob:;
 `wasm-unsafe-eval` is required by `onnxruntime-web`'s WASM execution
 provider. `worker-src 'self' blob:` is needed because ORT spawns its
 threaded worker from a Blob URL.
-
-## 4. WebGPU-only deploy
-
-If your target audience is WebGPU-capable and you want to drop the WASM
-runtime entirely, restrict execution providers:
-
-```ts
-const q = new Quadscan({
-  modelUrl: lcnetUrl,
-  executionProviders: ['webgpu'],
-});
-```
-
-Note: `onnxruntime-web` still ships `.wasm` files even for WebGPU-only use
-in some shape-inference helpers. You can omit them, but you may see
-warnings. Test on your actual target browsers before stripping them.

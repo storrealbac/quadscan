@@ -9,7 +9,7 @@
     "type": "git",
     "url": "git+https://github.com/storrealbac/quadscan.git"
   },
-  "keywords": ["document", "scanner", "perspective", "onnx", "docaligner", "webgpu", "wasm"],
+  "keywords": ["document", "scanner", "perspective", "onnx", "docaligner", "wasm"],
   "files": [
     "dist/*.js",
     "dist/*.d.ts",

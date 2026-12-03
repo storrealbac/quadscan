@@ -63,7 +63,7 @@ export class Quadscan {
    * @param options Options that apply for the lifetime of this instance.
    *   `model` picks a built-in preset (`'lcnet'` default, `'fastvit'` opt-in).
    *   `modelUrl` overrides the model URL entirely. `executionProviders`
-   *   chooses which ORT EPs to try (default `['webgpu', 'wasm']`).
+   *   chooses which ORT EPs to use (default `['wasm']`).
    *   `wasmPaths` overrides where ORT looks for its `.wasm` runtimes.
    */
   constructor(options: QuadscanOptions = {}) {

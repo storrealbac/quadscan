@@ -64,7 +64,8 @@ addEventListener('beforeunload', () => {
 - **Throttle to ~2 Hz.** 500 ms is plenty for "frame the doc and hold still"
   UX; faster than that and you'll fight your own queued scans.
 - **Don't call inside `requestAnimationFrame`** unless you also gate it
-  with an `isBusy` flag. Inference takes 30–80 ms on WebGPU.
+  with an `isBusy` flag. WASM inference takes tens to hundreds of ms,
+  depending on the device.
 - **Capture pipeline:** when the user taps "scan", do one final
   `q.scan(video, { mode: 'extract' })` to get the warped output.
 - **Confidence threshold:** filter weak detections with
