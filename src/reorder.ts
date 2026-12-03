@@ -6,8 +6,10 @@ import type { CornerPoint, CornerPoints, Point } from './types';
  *
  * The corners are sorted by angle around their centroid, which gives the
  * quad's boundary in clockwise order (image y grows downwards) at any
- * rotation. The corner with the smallest `x + y` becomes `topLeft`, and the
- * others follow clockwise.
+ * rotation. Of the four ways to label that ring, the one whose top and bottom
+ * edges point most to the right and whose left and right edges point most
+ * downwards wins, so a skewed or perspective-distorted page keeps its
+ * orientation even when a side corner has the smallest `x + y`.
  *
  * @throws QuadscanError ('INTERNAL_ERROR') if the input doesn't contain exactly 4 corners
  *   (should not happen in normal use: decode always returns 4 corners or null).
@@ -28,8 +30,19 @@ export function reorderTLTRBRBL(corners: CornerPoint[]): CornerPoints {
   );
 
   let start = 0;
-  for (let i = 1; i < 4; i++) {
-    if (ring[i]!.x + ring[i]!.y < ring[start]!.x + ring[start]!.y) start = i;
+  let bestScore = Number.NEGATIVE_INFINITY;
+  for (let i = 0; i < 4; i++) {
+    const [tl, tr, br, bl] = [0, 1, 2, 3].map((k) => ring[(i + k) % 4]!) as [
+      CornerPoint,
+      CornerPoint,
+      CornerPoint,
+      CornerPoint,
+    ];
+    const score = tr.x + br.x - tl.x - bl.x + (bl.y + br.y - tl.y - tr.y);
+    if (score > bestScore) {
+      bestScore = score;
+      start = i;
+    }
   }
   const [topLeft, topRight, bottomRight, bottomLeft] = [0, 1, 2, 3].map(
     (k) => ring[(start + k) % 4]!,
