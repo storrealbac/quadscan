@@ -35,7 +35,7 @@ export interface DebugInfo {
 
 export type OutputFormat = 'canvas' | 'imagedata' | 'dataurl';
 export type ScanMode = 'detect' | 'extract';
-export type ExecutionProvider = 'webgpu' | 'wasm';
+export type ExecutionProvider = 'wasm';
 export type ModelPreset = 'lcnet' | 'fastvit';
 export type Normalization = 'zero-one' | 'minus-one-one';
 

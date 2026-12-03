@@ -23,7 +23,7 @@
 
 ---
 
-100% client-side. No backend.
+Runs in the browser. No backend: images never leave the page.
 
 ```ts
 import { Quadscan } from 'quadscan';
@@ -34,9 +34,11 @@ console.log(r);
 ```
 
 Powered by [DocAligner](https://github.com/DocsaidLab/DocAligner) (LCNet-100
-default, FastViT-T8 opt-in) running via `onnxruntime-web` (WebGPU → WASM
-fallback). ~4 KB gz of library code; the ~330 KB `onnxruntime-web` runtime
-and the 4.5 MB model are fetched lazily on the first `scan()`.
+default, FastViT-T8 opt-in) running on the WASM backend of `onnxruntime-web`.
+~7 KB gz of library code; the `onnxruntime-web` runtime (~20 KB gz of JS plus
+~2 MB compressed WASM) and the 4.5 MB model are fetched lazily from jsDelivr
+on the first `scan()`. Both can be
+[self-hosted](https://storrealbac.github.io/quadscan/docs/recipes/self-hosting).
 
 ## Install
 
@@ -53,10 +55,11 @@ bun add quadscan
 Or via CDN, no bundler:
 
 ```html
-<script src="https://cdn.jsdelivr.net/npm/quadscan/dist/quadscan.iife.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/quadscan@1/dist/quadscan.iife.js"></script>
 <script>
-  const r = await Quadscan.scan(image);
-  console.log(r.corners); // { topLeft, topRight, bottomRight, bottomLeft }
+  Quadscan.scan(image).then((r) => {
+    console.log(r.corners); // { topLeft, topRight, bottomRight, bottomLeft }
+  });
 </script>
 ```
 
@@ -92,7 +95,7 @@ once and cached.
 | | quadscan | jscanify | OpenCV.js |
 | --- | --- | --- | --- |
 | Approach | ML (ONNX) | Canny + contours | Canny + contours |
-| Library bundle | ~4 KB gz | ~31 MB | ~30 MB |
+| Library bundle | ~7 KB gz | ~31 MB | ~30 MB |
 | Robust to shadows / low contrast | yes | no | partial |
 | TypeScript | yes | no | yes |
 

@@ -29,14 +29,17 @@ Rollup, Parcel, Bun, …). The package is `sideEffects: false` and ships ESM.
 Or, no bundler:
 
 ```html
-<script src="https://cdn.jsdelivr.net/npm/quadscan/dist/quadscan.iife.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/quadscan@1/dist/quadscan.iife.js"></script>
 <script>
-  const r = await Quadscan.scan(image);
-  console.log(r.corners); // { topLeft, topRight, bottomRight, bottomLeft }
+  Quadscan.scan(image).then((r) => {
+    console.log(r.corners); // { topLeft, topRight, bottomRight, bottomLeft }
+  });
 </script>
 ```
 
-The IIFE build inlines `onnxruntime-web` and exposes a global `Quadscan`.
+The IIFE build inlines the `onnxruntime-web` JavaScript and exposes the
+`Quadscan` class as a global. The error classes are on it too
+(`Quadscan.ModelLoadError`, …).
 
 ## Hello world
 
@@ -54,8 +57,8 @@ if (result.success) {
 ```
 
 That's it. The static `Quadscan.scan()` lazily instantiates a singleton on
-first call: the ~330 KB `onnxruntime-web` runtime and the 4.5 MB DocAligner
-model are fetched once and cached by the browser.
+first call: the `onnxruntime-web` WASM runtime (~2 MB compressed) and the
+4.5 MB DocAligner model are fetched once and cached by the browser.
 
 ## What you'll see
 

@@ -12,19 +12,19 @@ const features = [
   },
   {
     title: 'Tiny',
-    desc: '~4 KB gzipped of library code. The ~330 KB runtime and the 4.5 MB model are fetched lazily on first scan.',
+    desc: '~7 KB gzipped of library code. The WASM runtime (~2 MB compressed) and the 4.5 MB model are fetched lazily on first scan.',
     icon: 'package',
   },
   {
     title: 'No backend',
-    desc: '100% client-side via onnxruntime-web. WebGPU when available, WASM fallback. Nothing leaves the browser.',
+    desc: 'Runs in the browser on the WASM backend of onnxruntime-web. Images never leave the page.',
     icon: 'cloud-off',
   },
 ];
 
 const comparison = [
   { feature: 'Approach', q: 'ML (ONNX)', j: 'Canny + contours', o: 'Canny + contours' },
-  { feature: 'Library bundle', q: '~4 KB gz', j: '~31 MB', o: '~30 MB' },
+  { feature: 'Library bundle', q: '~7 KB gz', j: '~31 MB', o: '~30 MB' },
   { feature: 'Robust to shadows / low contrast', q: 'yes', j: 'no', o: 'partial' },
   { feature: 'TypeScript', q: 'yes', j: 'no', o: 'yes' },
 ];
