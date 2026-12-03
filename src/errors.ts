@@ -53,13 +53,10 @@ export class InvalidInputError extends QuadscanError {
 }
 
 /**
- * Thrown when the four detected (or supplied) corners cannot form a valid
- * convex quadrilateral. Typically this means the document is rotated more
- * than ~45° (the geometric reorder fails) or the corners are collinear.
- *
- * In v1 this is a relatively rare runtime condition; if it happens often
- * in your data, you likely want to detect orientation upstream or
- * implement a more robust assignment algorithm (Hungarian) as a wrapper.
+ * Thrown by `extract` when the supplied corners, walked TL → TR → BR → BL,
+ * don't form a convex quadrilateral (crossed, concave, collinear or
+ * coincident corners). `scan` never throws it: detected corners that don't
+ * form a convex quad come back as `{ success: false }`.
  */
 export class DegenerateQuadError extends QuadscanError {
   override readonly name = 'DegenerateQuadError';

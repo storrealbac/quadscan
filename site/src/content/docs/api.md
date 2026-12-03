@@ -156,7 +156,7 @@ All errors inherit from `QuadscanError` and carry a stable `code`:
 | --- | --- | --- |
 | `ModelLoadError` | `MODEL_LOAD_FAILED` | The `.onnx` couldn't be fetched, parsed, or compiled. Includes the URL and HTTP status in `message`; original error in `cause`. |
 | `InvalidInputError` | `INVALID_INPUT` | `input` is not a supported type, or `corners` is missing fields. |
-| `DegenerateQuadError` | `DEGENERATE_QUAD` | The four corners can't form a convex quad (e.g. > 45° rotation, collinear points). Rare. |
+| `DegenerateQuadError` | `DEGENERATE_QUAD` | `extract()` got corners that don't form a convex quad when walked TL → TR → BR → BL (crossed, concave, collinear or coincident). `scan()` never throws it. |
 
 ```ts
 import { Quadscan, ModelLoadError } from 'quadscan';
