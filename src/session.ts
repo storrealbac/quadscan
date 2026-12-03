@@ -46,7 +46,7 @@ export function resolveNormalization(url: string, opts: QuadscanOptions): Normal
 }
 
 export interface LoadedSession {
-  session: import('onnxruntime-web').InferenceSession;
+  session: import('onnxruntime-web/wasm').InferenceSession;
   normalization: Normalization;
   modelUrl: string;
 }
@@ -104,10 +104,15 @@ export async function loadSession(
   }
 
   emitProgress(onProgress, { phase: 'model-compile' });
-  const ort = await import('onnxruntime-web');
-  ort.env.wasm.wasmPaths = opts.wasmPaths ?? DEFAULT_WASM_PATHS;
+  const ort = await import('onnxruntime-web/wasm');
+  // ORT imports its `.mjs` loader relative to the script it runs from, so a
+  // relative `wasmPaths` would resolve against the CDN for the <script> build.
+  ort.env.wasm.wasmPaths =
+    opts.wasmPaths !== undefined
+      ? new URL(opts.wasmPaths, document.baseURI).href
+      : DEFAULT_WASM_PATHS;
   const session = await ort.InferenceSession.create(buffer, {
-    executionProviders: opts.executionProviders ?? ['webgpu', 'wasm'],
+    executionProviders: opts.executionProviders ?? ['wasm'],
     graphOptimizationLevel: 'all',
   });
 

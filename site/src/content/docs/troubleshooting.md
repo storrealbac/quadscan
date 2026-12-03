@@ -40,26 +40,9 @@ overrides this to point at jsdelivr by default. If you set `wasmPaths`
 yourself, make sure:
 
 - The path ends with a **trailing slash**: `/ort/` not `/ort`.
-- The files exist at that URL: `ort-wasm.wasm`, `ort-wasm-simd-threaded.wasm`,
-  plus the matching `.mjs` loader scripts.
+- The files exist at that URL: `ort-wasm-simd-threaded.wasm` and its
+  `ort-wasm-simd-threaded.mjs` loader.
 - They're served with `Content-Type: application/wasm`.
-
-## WebGPU unavailable, silent fallback to WASM
-
-This is by design. Default `executionProviders` is `['webgpu', 'wasm']`;
-ORT silently falls back. Detect it explicitly with:
-
-```ts
-const q = new Quadscan({ executionProviders: ['webgpu'] });
-try { await q.initialize(); }
-catch { /* WebGPU not supported, retry with ['wasm'] */ }
-```
-
-WebGPU is unavailable in:
-
-- Firefox < 141 by default,
-- Safari < 18.2 by default,
-- any browser without an unlocked GPU (some CI / headless setups).
 
 ## "No document detected"
 
