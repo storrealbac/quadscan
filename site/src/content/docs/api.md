@@ -87,7 +87,7 @@ Per-call options for `scan()`.
 | --- | --- | --- | --- |
 | `mode` | `'detect' \| 'extract'` | `'detect'` | `detect` returns corners only (no warp); `extract` also returns the warped image in `output`. |
 | `output` | `'canvas' \| 'imagedata' \| 'dataurl'` | `'canvas'` | Warp output format. |
-| `maxOutputDimension` | `number` | `2048` | Cap on the longer side of the warped output. Must be finite and at least 1. |
+| `maxOutputDimension` | `number` | `2048` | Cap on the longer side of the warped output. Must be finite and at least 2. |
 | `minDetectionConfidence` | `number` | `0.1` | Detection floor in `[0, 1]`; if peak heatmap confidence is below this, returns `{ success: false }`. |
 | `signal` | `AbortSignal` | none | Cancels this scan; throws `DOMException('AbortError')`. Other scans sharing the model download keep going; the download is cancelled only when every scan waiting for it was aborted. |
 | `onProgress` | `(e: ProgressEvent) => void` | none | Lifecycle progress events (see below). |

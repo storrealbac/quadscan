@@ -422,10 +422,10 @@ function raceAbort<T>(promise: Promise<T>, signal?: AbortSignal): Promise<T> {
 
 function validateMaxDim(value: number | undefined): number {
   const maxDim = value ?? DEFAULT_MAX_OUTPUT_DIM;
-  if (!(Number.isFinite(maxDim) && maxDim >= 1)) {
+  if (!(Number.isFinite(maxDim) && maxDim >= 2)) {
     throw new InvalidInputError(
       'maxOutputDimension',
-      `maxOutputDimension must be a finite number of at least 1 (got ${maxDim}).`,
+      `maxOutputDimension must be a finite number of at least 2 (got ${maxDim}).`,
     );
   }
   return Math.floor(maxDim);

@@ -1,4 +1,3 @@
-import { DegenerateQuadError } from './errors';
 import { computeHomography } from './homography';
 import type { CornerPoints, Point } from './types';
 
@@ -18,17 +17,15 @@ export function warp(
   const heightLeft = dist(tl, bl);
   const heightRight = dist(tr, br);
 
-  let outW = Math.round(Math.max(widthTop, widthBot));
-  let outH = Math.round(Math.max(heightLeft, heightRight));
-  if (!(outW > 0 && outH > 0)) {
-    throw new DegenerateQuadError('The four corners span less than one pixel.');
-  }
+  // At least 2 px per side: with 1, the destination corners coincide.
+  let outW = Math.max(2, Math.round(Math.max(widthTop, widthBot)));
+  let outH = Math.max(2, Math.round(Math.max(heightLeft, heightRight)));
 
   const longest = Math.max(outW, outH);
   if (longest > maxOutputDimension) {
     const scale = maxOutputDimension / longest;
-    outW = Math.max(1, Math.round(outW * scale));
-    outH = Math.max(1, Math.round(outH * scale));
+    outW = Math.max(2, Math.round(outW * scale));
+    outH = Math.max(2, Math.round(outH * scale));
   }
 
   const dstPoints: Point[] = [
