@@ -1,6 +1,6 @@
 ---
 title: TypeScript patterns
-description: Type narrowing on ScanResult and using-declarations.
+description: Narrowing ScanResult and using-declarations.
 order: 60
 group: Recipes
 ---
@@ -12,26 +12,26 @@ hopping required.
 
 ## Narrowing `ScanResult.success`
 
-`ScanResult.success` is a discriminant. TypeScript narrows the rest of the
-result when you check it:
+`ScanResult.success` is a plain `boolean`, not a discriminant: checking it
+doesn't narrow `corners`, `confidence` or `output`, which stay nullable.
+On success, `corners` and `confidence` are always set, and `output` is set
+when `mode` is `'extract'`:
 
 ```ts
 import { Quadscan } from 'quadscan';
 
 const r = await Quadscan.scan(file, { mode: 'extract' });
 
-if (r.success) {
-  // r.corners is `CornerPoints` (non-null)
-  // r.output is the warped image, never null
-  r.corners.topLeft.x;     // ok
-  r.output;                // HTMLCanvasElement | ImageData | string
+if (r.success && r.corners) {
+  r.corners.topLeft.x;     // ok: narrowed by `r.corners`
+  r.output;                // HTMLCanvasElement | ImageData | string | null
 } else {
   // r.message is the failure reason
   console.warn(r.message);
 }
 ```
 
-If you want a stricter signal, the canonical pattern is to write a guard:
+To narrow in one place, write a guard:
 
 ```ts
 import type { ScanResult } from 'quadscan';

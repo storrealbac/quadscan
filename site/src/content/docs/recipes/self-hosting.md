@@ -18,12 +18,11 @@ serve both yourself.
 
 ## 1. Bundle the model
 
-The package exposes the model files via subpath exports:
+The package exposes the LCNet model via a subpath export:
 
 ```ts
 // Vite / webpack: ?url asks the bundler to copy the file into the build and return a hashed URL.
 import lcnetUrl from 'quadscan/models/lcnet?url';
-import fastvitUrl from 'quadscan/models/fastvit?url';
 
 const q = new Quadscan({ modelUrl: lcnetUrl });
 ```
@@ -34,11 +33,16 @@ The exports map (defined in the package):
 {
   "exports": {
     ".": { "import": "./dist/quadscan.js", "types": "./dist/index.d.ts" },
-    "./models/lcnet":   "./models/lcnet100_h_e_bifpn_256_fp32.onnx",
-    "./models/fastvit": "./models/fastvit_t8_h_e_bifpn_256_fp32.onnx"
+    "./models/lcnet": "./models/lcnet100_h_e_bifpn_256_fp32.onnx"
   }
 }
 ```
+
+FastViT (13 MB) isn't in the npm package. Download
+`models/fastvit_t8_h_e_bifpn_256_fp32.onnx` from the
+[GitHub repo](https://github.com/storrealbac/quadscan/tree/main/models), serve
+it yourself, and pass its URL as `modelUrl`. Keep `fastvit` in the file
+name, or pass `normalization: 'minus-one-one'`.
 
 Alternatively, copy the `.onnx` into `public/` yourself and point at the
 public URL.
@@ -78,3 +82,9 @@ worker-src 'self' blob:;
 `wasm-unsafe-eval` is required by `onnxruntime-web`'s WASM execution
 provider. `worker-src 'self' blob:` is needed because ORT spawns its
 threaded worker from a Blob URL.
+
+With the default `wasmPaths`, ORT imports its `.mjs` loader script from
+jsDelivr, so a CSP that keeps `https://cdn.jsdelivr.net` out of
+`script-src` makes model loading fail. Either self-host the runtime as
+in step 2, or add `https://cdn.jsdelivr.net` to both `script-src` and
+`connect-src`.

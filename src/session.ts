@@ -63,12 +63,46 @@ export async function loadSession(
   try {
     response = await fetch(url, signal !== undefined ? { signal } : {});
   } catch (cause) {
-    throw new ModelLoadError(url, undefined, cause);
+    throw abortOr(cause, () => new ModelLoadError(url, undefined, cause));
   }
   if (!response.ok) {
     throw new ModelLoadError(url, response.status);
   }
 
+  let buffer: Uint8Array;
+  try {
+    buffer = await readBody(response, onProgress);
+  } catch (cause) {
+    throw abortOr(cause, () => new ModelLoadError(url, undefined, cause));
+  }
+  if (signal?.aborted) throw new DOMException('Aborted', 'AbortError');
+
+  emitProgress(onProgress, { phase: 'model-compile' });
+  let session: LoadedSession['session'];
+  try {
+    const ort = await import('onnxruntime-web/wasm');
+    // ORT imports its `.mjs` loader relative to the script it runs from, so a
+    // relative `wasmPaths` would resolve against the CDN for the <script> build.
+    ort.env.wasm.wasmPaths =
+      opts.wasmPaths !== undefined
+        ? new URL(opts.wasmPaths, document.baseURI).href
+        : DEFAULT_WASM_PATHS;
+    session = await ort.InferenceSession.create(buffer, {
+      executionProviders: opts.executionProviders ?? ['wasm'],
+      graphOptimizationLevel: 'all',
+    });
+  } catch (cause) {
+    throw new ModelLoadError(url, undefined, cause, 'compile');
+  }
+
+  return { session, normalization, modelUrl: url };
+}
+
+function abortOr(cause: unknown, wrap: () => Error): unknown {
+  return cause instanceof DOMException && cause.name === 'AbortError' ? cause : wrap();
+}
+
+async function readBody(response: Response, onProgress?: ProgressCallback): Promise<Uint8Array> {
   const totalHeader = response.headers.get('content-length');
   const total = totalHeader ? Number(totalHeader) : 0;
   const chunks: Uint8Array[] = [];
@@ -103,18 +137,5 @@ export async function loadSession(
     offset += c.length;
   }
 
-  emitProgress(onProgress, { phase: 'model-compile' });
-  const ort = await import('onnxruntime-web/wasm');
-  // ORT imports its `.mjs` loader relative to the script it runs from, so a
-  // relative `wasmPaths` would resolve against the CDN for the <script> build.
-  ort.env.wasm.wasmPaths =
-    opts.wasmPaths !== undefined
-      ? new URL(opts.wasmPaths, document.baseURI).href
-      : DEFAULT_WASM_PATHS;
-  const session = await ort.InferenceSession.create(buffer, {
-    executionProviders: opts.executionProviders ?? ['wasm'],
-    graphOptimizationLevel: 'all',
-  });
-
-  return { session, normalization, modelUrl: url };
+  return buffer;
 }

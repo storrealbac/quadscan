@@ -62,7 +62,7 @@ first call: the `onnxruntime-web` WASM runtime (~2 MB compressed) and the
 
 ## What you'll see
 
-`scan()` returns a [`ScanResult`](./api#scanresult):
+`scan()` returns a [`ScanResult`](/docs/api#scanresult):
 
 ```ts
 {
@@ -79,13 +79,13 @@ first call: the `onnxruntime-web` WASM runtime (~2 MB compressed) and the
 A failed detection (no document found) comes back as
 `{ success: false, message }`, **not** an exception. True system errors
 (network failure loading the model, malformed input) **do** throw. See
-[Troubleshooting](./troubleshooting).
+[Troubleshooting](/docs/troubleshooting).
 
 ## What to read next
 
-- [API reference](./api): full surface area of the `Quadscan` class.
-- [Real-time webcam](./recipes/webcam): warm instance + `mode: 'detect'`.
-- [Manual corner correction](./recipes/manual-corners): `Quadscan.extract`
+- [API reference](/docs/api): full surface area of the `Quadscan` class.
+- [Real-time webcam](/docs/recipes/webcam): warm instance + `mode: 'detect'`.
+- [Manual corner correction](/docs/recipes/manual-corners): `Quadscan.extract`
   with user-provided corners.
-- [Self-hosting model and WASM](./recipes/self-hosting): bundle the model
+- [Self-hosting model and WASM](/docs/recipes/self-hosting): bundle the model
   and ORT runtime as your own assets.

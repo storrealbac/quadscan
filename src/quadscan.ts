@@ -56,8 +56,7 @@ const DEFAULT_MIN_CONFIDENCE = 0.1;
  */
 export class Quadscan {
   readonly #opts: QuadscanOptions;
-  #loaded: LoadedSession | null = null;
-  #loading: Promise<LoadedSession> | null = null;
+  #slot: SessionSlot | null = null;
 
   /**
    * @param options Options that apply for the lifetime of this instance.
@@ -77,7 +76,12 @@ export class Quadscan {
    * startup, while a UI shows a loading indicator).
    */
   async initialize(): Promise<void> {
-    await this.#ensureLoaded();
+    const slot = this.#acquire();
+    try {
+      await this.#waitLoaded(slot);
+    } finally {
+      this.#releaseUse(slot);
+    }
   }
 
   /**
@@ -102,17 +106,50 @@ export class Quadscan {
    * @throws InvalidInputError if `input` is none of the supported types.
    * @throws DOMException('AbortError') if `options.signal` was aborted.
    */
-  async scan(input: ScanInput, options: ScanOptions = {}): Promise<ScanResult> {
+  async scan(input: ScanInput, callerOptions: ScanOptions = {}): Promise<ScanResult> {
+    // Snapshot: the caller may reuse and mutate the object for the next scan.
+    // Read each field explicitly so getters (e.g. on a class instance) count.
+    const options: ScanSnapshot = {
+      mode: callerOptions.mode,
+      output: callerOptions.output,
+      maxOutputDimension: callerOptions.maxOutputDimension,
+      minDetectionConfidence: callerOptions.minDetectionConfidence,
+      signal: callerOptions.signal,
+      onProgress: callerOptions.onProgress,
+      debug: callerOptions.debug,
+    };
     const mode = options.mode ?? 'detect';
     const outputFormat = options.output ?? 'canvas';
-    const maxDim = options.maxOutputDimension ?? DEFAULT_MAX_OUTPUT_DIM;
+    const maxDim = validateMaxDim(options.maxOutputDimension);
     const minConf = options.minDetectionConfidence ?? DEFAULT_MIN_CONFIDENCE;
-    const signal = options.signal;
-    const onProgress = options.onProgress;
-    const timings: Timing[] = [];
+    if (!(minConf >= 0 && minConf <= 1)) {
+      throw new InvalidInputError(
+        'minDetectionConfidence',
+        `minDetectionConfidence must be a number in [0, 1] (got ${minConf}).`,
+      );
+    }
+    throwIfAborted(options.signal);
 
-    throwIfAborted(signal);
-    const loaded = await this.#ensureLoaded(onProgress, signal);
+    const slot = this.#acquire();
+    try {
+      const loaded = await this.#waitLoaded(slot, options.onProgress, options.signal);
+      return await this.#detect(loaded, input, options, mode, outputFormat, maxDim, minConf);
+    } finally {
+      this.#releaseUse(slot);
+    }
+  }
+
+  async #detect(
+    loaded: LoadedSession,
+    input: ScanInput,
+    options: ScanSnapshot,
+    mode: NonNullable<ScanOptions['mode']>,
+    outputFormat: NonNullable<ScanOptions['output']>,
+    maxDim: number,
+    minConf: number,
+  ): Promise<ScanResult> {
+    const { signal, onProgress } = options;
+    const timings: Timing[] = [];
     throwIfAborted(signal);
 
     const t0 = performance.now();
@@ -209,8 +246,8 @@ export class Quadscan {
         'corners: topLeft → topRight → bottomRight → bottomLeft must form a convex quadrilateral.',
       );
     }
+    const maxDim = validateMaxDim(options.maxOutputDimension);
     const canvas = await coerceToCanvas(input);
-    const maxDim = options.maxOutputDimension ?? DEFAULT_MAX_OUTPUT_DIM;
     const outputFormat = options.output ?? 'canvas';
     const t = performance.now();
     const warped = warp(canvas, filled, maxDim);
@@ -234,13 +271,17 @@ export class Quadscan {
   /**
    * Release the ORT InferenceSession and its WASM memory. Subsequent
    * `scan()` calls will re-initialize on next use. Idempotent.
+   *
+   * Scans already running finish on the old session, which is released when
+   * the last one returns. A model download nobody waits for any more is
+   * cancelled.
    */
   dispose(): void {
-    if (this.#loaded) {
-      void this.#loaded.session.release?.();
-      this.#loaded = null;
-    }
-    this.#loading = null;
+    const slot = this.#slot;
+    if (!slot) return;
+    this.#slot = null;
+    slot.retired = true;
+    this.#releaseUse(slot, 0);
   }
 
   /** Allows `using q = new Quadscan()` to auto-dispose at scope exit. */
@@ -292,22 +333,113 @@ export class Quadscan {
     }
   }
 
-  #ensureLoaded(
+  #acquire(): SessionSlot {
+    let slot = this.#slot;
+    if (!slot) {
+      const controller = new AbortController();
+      const listeners: SessionSlot['listeners'] = new Set();
+      const created: SessionSlot = {
+        controller,
+        listeners,
+        loaded: null,
+        retired: false,
+        users: 0,
+        promise: loadSession(
+          this.#opts,
+          (event) => {
+            for (const listener of listeners) emitProgress(listener, event);
+          },
+          controller.signal,
+        ).then(
+          (loaded) => {
+            if (controller.signal.aborted) {
+              void loaded.session.release();
+              throw new DOMException('Aborted', 'AbortError');
+            }
+            created.loaded = loaded;
+            return loaded;
+          },
+          (err: unknown) => {
+            if (this.#slot === created) this.#slot = null;
+            throw err;
+          },
+        ),
+      };
+      created.promise.catch(() => {});
+      this.#slot = created;
+      slot = created;
+    }
+    slot.users++;
+    return slot;
+  }
+
+  async #waitLoaded(
+    slot: SessionSlot,
     onProgress?: ScanOptions['onProgress'],
     signal?: AbortSignal,
   ): Promise<LoadedSession> {
-    if (this.#loaded) return Promise.resolve(this.#loaded);
-    if (this.#loading) return this.#loading;
-    this.#loading = loadSession(this.#opts, onProgress, signal)
-      .then((loaded) => {
-        this.#loaded = loaded;
-        return loaded;
-      })
-      .finally(() => {
-        this.#loading = null;
-      });
-    return this.#loading;
+    if (slot.loaded) return slot.loaded;
+    if (onProgress) slot.listeners.add(onProgress);
+    try {
+      return await raceAbort(slot.promise, signal);
+    } finally {
+      if (onProgress) slot.listeners.delete(onProgress);
+    }
   }
+
+  #releaseUse(slot: SessionSlot, count = 1): void {
+    slot.users -= count;
+    if (slot.users > 0) return;
+    if (slot.loaded) {
+      if (slot.retired) {
+        void slot.loaded.session.release();
+        slot.loaded = null;
+      }
+      return;
+    }
+    slot.controller.abort();
+    if (this.#slot === slot) this.#slot = null;
+  }
+}
+
+type ScanSnapshot = { [K in keyof ScanOptions]-?: ScanOptions[K] | undefined };
+
+/**
+ * One model load and the session it produces. `users` counts the calls that
+ * wait for or run on it; a retired slot (after `dispose()`) is released when
+ * the last of them returns, and a load nobody waits for is aborted.
+ */
+interface SessionSlot {
+  controller: AbortController;
+  listeners: Set<NonNullable<ScanOptions['onProgress']>>;
+  loaded: LoadedSession | null;
+  promise: Promise<LoadedSession>;
+  retired: boolean;
+  users: number;
+}
+
+function raceAbort<T>(promise: Promise<T>, signal?: AbortSignal): Promise<T> {
+  if (!signal) return promise;
+  return new Promise<T>((resolve, reject) => {
+    const onAbort = () => reject(new DOMException('Aborted', 'AbortError'));
+    if (signal.aborted) {
+      onAbort();
+      return;
+    }
+    signal.addEventListener('abort', onAbort, { once: true });
+    promise.then(resolve, reject).finally(() => signal.removeEventListener('abort', onAbort));
+  });
+}
+
+function validateMaxDim(value: number | undefined): number {
+  const maxDim = value ?? DEFAULT_MAX_OUTPUT_DIM;
+  if (!(Number.isFinite(maxDim) && maxDim >= 2)) {
+    throw new InvalidInputError(
+      'maxOutputDimension',
+      `maxOutputDimension must be a finite number of at least 2 (got ${maxDim}).`,
+    );
+  }
+  return Math.floor(maxDim);
 }
 
 function throwIfAborted(signal?: AbortSignal): void {
@@ -320,7 +452,11 @@ const CORNER_KEYS = ['topLeft', 'topRight', 'bottomRight', 'bottomLeft'] as cons
 
 function validateAndFillCorners(corners: CornerPointsInput): CornerPoints {
   if (!corners || typeof corners !== 'object') {
-    throw new InvalidInputError(`corners: ${corners === null ? 'null' : typeof corners}`);
+    const got = corners === null ? 'null' : typeof corners;
+    throw new InvalidInputError(
+      got,
+      `corners must be an object with topLeft, topRight, bottomRight and bottomLeft (got ${got}).`,
+    );
   }
   // Cast via unknown so we can probe for missing/undefined sub-keys at runtime
   // even though the static type guarantees them.
@@ -329,12 +465,20 @@ function validateAndFillCorners(corners: CornerPointsInput): CornerPoints {
     const c = bag[key];
     if (!c || typeof c !== 'object') {
       throw new InvalidInputError(
-        `corners.${key}: missing or not an object (expected { x, y, confidence? })`,
+        `corners.${key}`,
+        `corners.${key}: missing or not an object (expected { x, y, confidence? }).`,
       );
     }
-    if (typeof c.x !== 'number' || typeof c.y !== 'number') {
+    if (!Number.isFinite(c.x) || !Number.isFinite(c.y)) {
       throw new InvalidInputError(
-        `corners.${key}: x and y must be numbers (got x=${typeof c.x}, y=${typeof c.y})`,
+        `corners.${key}`,
+        `corners.${key}: x and y must be finite numbers (got x=${String(c.x)}, y=${String(c.y)}).`,
+      );
+    }
+    if (c.confidence !== undefined && !(c.confidence >= 0 && c.confidence <= 1)) {
+      throw new InvalidInputError(
+        `corners.${key}`,
+        `corners.${key}: confidence must be a number in [0, 1] (got ${String(c.confidence)}).`,
       );
     }
   }

@@ -27,7 +27,7 @@ lazy internal singleton).
 | Option | Type | Default | Description |
 | --- | --- | --- | --- |
 | `model` | `'lcnet' \| 'fastvit'` | `'lcnet'` | Built-in preset. LCNet (4.5 MB) is fast and accurate; FastViT (13 MB) is more accurate on hard cases. |
-| `modelUrl` | `string` | resolved from `model` | Override the model URL entirely. Useful for self-hosting (see [Self-hosting recipe](./recipes/self-hosting)). |
+| `modelUrl` | `string` | resolved from `model` | Override the model URL entirely. Useful for self-hosting (see [Self-hosting recipe](/docs/recipes/self-hosting)). |
 | `normalization` | `'zero-one' \| 'minus-one-one'` | inferred from URL | Input normalization. LCNet wants `zero-one`, FastViT wants `minus-one-one`. The library guesses correctly for the bundled models; override if you bring a custom one. |
 | `executionProviders` | `Array<'wasm'>` | `['wasm']` | ORT execution providers. quadscan runs on the WASM backend only. |
 | `wasmPaths` | `string` | jsdelivr CDN | Where `onnxruntime-web` looks for its `.wasm` files. Override to self-host. |
@@ -64,6 +64,8 @@ corners come from manual UI adjustment, a prior scan, or another detector.
 #### `dispose(): void`
 
 Release the ORT session. Subsequent `scan()` calls re-initialize. Idempotent.
+Scans already running finish first, and the session is released when the
+last one returns.
 
 #### `[Symbol.dispose]()`
 
@@ -85,9 +87,9 @@ Per-call options for `scan()`.
 | --- | --- | --- | --- |
 | `mode` | `'detect' \| 'extract'` | `'detect'` | `detect` returns corners only (no warp); `extract` also returns the warped image in `output`. |
 | `output` | `'canvas' \| 'imagedata' \| 'dataurl'` | `'canvas'` | Warp output format. |
-| `maxOutputDimension` | `number` | `2048` | Cap on the longer side of the warped output. |
-| `minDetectionConfidence` | `number` | `0.1` | Detection floor; if peak heatmap confidence is below this, returns `{ success: false }`. |
-| `signal` | `AbortSignal` | none | Cancels scan; throws `DOMException('AbortError')`. |
+| `maxOutputDimension` | `number` | `2048` | Cap on the longer side of the warped output. Must be finite and at least 2. |
+| `minDetectionConfidence` | `number` | `0.1` | Detection floor in `[0, 1]`; if peak heatmap confidence is below this, returns `{ success: false }`. |
+| `signal` | `AbortSignal` | none | Cancels this scan; throws `DOMException('AbortError')`. Other scans sharing the model download keep going; the download is cancelled only when every scan waiting for it was aborted. |
 | `onProgress` | `(e: ProgressEvent) => void` | none | Lifecycle progress events (see below). |
 | `debug` | `boolean` | `false` | Populate `result.debug` with the raw heatmap and pre-reorder corners. |
 
@@ -154,8 +156,8 @@ All errors inherit from `QuadscanError` and carry a stable `code`:
 
 | Class | `code` | Thrown when |
 | --- | --- | --- |
-| `ModelLoadError` | `MODEL_LOAD_FAILED` | The `.onnx` couldn't be fetched, parsed, or compiled. Includes the URL and HTTP status in `message`; original error in `cause`. |
-| `InvalidInputError` | `INVALID_INPUT` | `input` is not a supported type, or `corners` is missing fields. |
+| `ModelLoadError` | `MODEL_LOAD_FAILED` | The `.onnx` couldn't be fetched, read, or compiled by ORT. Includes the URL and HTTP status in `message`; original error in `cause`. |
+| `InvalidInputError` | `INVALID_INPUT` | `input` is not a supported type or can't be decoded, `corners` has missing or non-finite fields, or an option is out of range. |
 | `DegenerateQuadError` | `DEGENERATE_QUAD` | `extract()` got corners that don't form a convex quad when walked TL → TR → BR → BL (crossed, concave, collinear or coincident). `scan()` never throws it. |
 
 ```ts
