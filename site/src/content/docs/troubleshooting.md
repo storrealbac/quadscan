@@ -64,8 +64,9 @@ WebGPU is unavailable in:
 ## "No document detected"
 
 `ScanResult` came back `{ success: false, message: 'No document detected...' }`.
-The model ran but the peak confidence on the heatmap was below
-`minDetectionConfidence` (default 0.1). Causes:
+The model ran, but the peak confidence on the heatmap was below
+`minDetectionConfidence` (default 0.1), or the four detected corners don't
+form a convex quad. Causes:
 
 - **Tightly cropped image.** The model expects ~10% padding around the
   document. Photograph wider, or pre-pad before scanning.
@@ -82,15 +83,15 @@ await Quadscan.scan(file, { minDetectionConfidence: 0.05 });
 
 ## `DegenerateQuadError`
 
-The detected (or supplied) corners form a non-convex / collinear quad.
-Usually means the document is rotated > 45°. The reorder step can't tell
-which corner is which.
+Only `extract()` throws it: the corners you passed, walked
+TL → TR → BR → BL, don't form a convex quadrilateral. Usual causes:
 
-Fixes:
+- two corners swapped, so the edges cross (a bow-tie),
+- a corner dragged inside the triangle of the other three,
+- two corners on the same point, or three on one line.
 
-- Pre-rotate the input to the nearest 90°.
-- Implement a Hungarian-assignment wrapper around `scan`.
-- Or skip detection and provide corners manually via `extract()`.
+Detected corners are ordered geometrically at any rotation. When they
+don't form a convex quad, `scan()` returns `{ success: false }` instead.
 
 ## AbortError
 

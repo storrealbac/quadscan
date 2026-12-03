@@ -1,11 +1,11 @@
 import { decodeCorners } from './decode';
-import { InvalidInputError } from './errors';
+import { DegenerateQuadError, InvalidInputError } from './errors';
 import { runInference } from './inference';
 import { coerceToCanvas } from './input';
 import { convertOutput } from './output';
 import { preprocess } from './preprocess';
 import { emitProgress } from './progress';
-import { reorderTLTRBRBL } from './reorder';
+import { isConvexQuad, reorderTLTRBRBL } from './reorder';
 import { type LoadedSession, loadSession } from './session';
 import type {
   CornerPointInput,
@@ -88,10 +88,9 @@ export class Quadscan {
    * - `mode: 'extract'` also returns the warped image in `output` according
    *   to the requested format (`canvas` | `imagedata` | `dataurl`).
    *
-   * Detection failures (no document found) come back as
-   * `{ success: false, message }`. System failures throw
-   * (`ModelLoadError`, `InvalidInputError`, `DegenerateQuadError`,
-   * native `AbortError`).
+   * Detection failures (no document found, or detected corners that don't
+   * form a convex quad) come back as `{ success: false, message }`. System
+   * failures throw (`ModelLoadError`, `InvalidInputError`, native `AbortError`).
    *
    * @param input An `HTMLImageElement | HTMLCanvasElement | HTMLVideoElement |
    *   ImageBitmap | ImageData | Blob | File`.
@@ -101,7 +100,6 @@ export class Quadscan {
    *   `corners` or `output`.
    * @throws ModelLoadError on fetch, parse, or compile failure.
    * @throws InvalidInputError if `input` is none of the supported types.
-   * @throws DegenerateQuadError if the 4 corners can't form a quad.
    * @throws DOMException('AbortError') if `options.signal` was aborted.
    */
   async scan(input: ScanInput, options: ScanOptions = {}): Promise<ScanResult> {
@@ -135,20 +133,29 @@ export class Quadscan {
     const raw = decodeCorners(output.data, sourceWidth, sourceHeight, minConf);
     timings.push({ step: 'decode', ms: performance.now() - t2 });
 
+    const noDocument = (message: string): ScanResult => ({
+      success: false,
+      message,
+      confidence: null,
+      output: null,
+      corners: null,
+      timings,
+      debug: options.debug ? { heatmap: output.data, rawCorners: raw ?? [] } : null,
+    });
+
     if (raw === null) {
-      return {
-        success: false,
-        message: `No document detected (peak confidence below threshold ${minConf}).`,
-        confidence: null,
-        output: null,
-        corners: null,
-        timings,
-        debug: options.debug ? { heatmap: output.data, rawCorners: [] } : null,
-      };
+      return noDocument(`No document detected (peak confidence below threshold ${minConf}).`);
     }
 
     const t3 = performance.now();
-    const corners = reorderTLTRBRBL(raw);
+    let corners: CornerPoints;
+    try {
+      corners = reorderTLTRBRBL(raw);
+    } catch (err) {
+      if (!(err instanceof DegenerateQuadError)) throw err;
+      timings.push({ step: 'reorder', ms: performance.now() - t3 });
+      return noDocument('No document detected (the detected corners do not form a convex quad).');
+    }
     timings.push({ step: 'reorder', ms: performance.now() - t3 });
     const minCornerConf = Math.min(
       corners.topLeft.confidence,
@@ -188,6 +195,8 @@ export class Quadscan {
    *
    * @throws InvalidInputError if `corners` is missing required fields or
    *   `input` is not a supported type.
+   * @throws DegenerateQuadError if TL → TR → BR → BL is not a convex quad
+   *   (crossed, concave, collinear or coincident corners).
    */
   async extract(
     input: ScanInput,
@@ -195,6 +204,11 @@ export class Quadscan {
     options: Pick<ScanOptions, 'output' | 'maxOutputDimension'> = {},
   ): Promise<ScanResult> {
     const filled = validateAndFillCorners(corners);
+    if (!isConvexQuad(filled)) {
+      throw new DegenerateQuadError(
+        'corners: topLeft → topRight → bottomRight → bottomLeft must form a convex quadrilateral.',
+      );
+    }
     const canvas = await coerceToCanvas(input);
     const maxDim = options.maxOutputDimension ?? DEFAULT_MAX_OUTPUT_DIM;
     const outputFormat = options.output ?? 'canvas';
