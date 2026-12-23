@@ -1,11 +1,8 @@
 import { computeHomography } from './homography';
 import type { CornerPoints, Point } from './types';
 
-/**
- * Perspective-warp `source` so the quad described by `corners` becomes an axis-aligned
- * rectangle. Output dims are inferred from the quad's max side lengths and downscaled
- * uniformly if the longest side exceeds `maxOutputDimension`.
- */
+export const MIN_OUTPUT_SIDE_PX = 2;
+
 export function warp(
   source: HTMLCanvasElement,
   corners: CornerPoints,
@@ -17,15 +14,14 @@ export function warp(
   const heightLeft = dist(tl, bl);
   const heightRight = dist(tr, br);
 
-  // At least 2 px per side: with 1, the destination corners coincide.
-  let outW = Math.max(2, Math.round(Math.max(widthTop, widthBot)));
-  let outH = Math.max(2, Math.round(Math.max(heightLeft, heightRight)));
+  let outW = Math.max(MIN_OUTPUT_SIDE_PX, Math.round(Math.max(widthTop, widthBot)));
+  let outH = Math.max(MIN_OUTPUT_SIDE_PX, Math.round(Math.max(heightLeft, heightRight)));
 
   const longest = Math.max(outW, outH);
   if (longest > maxOutputDimension) {
     const scale = maxOutputDimension / longest;
-    outW = Math.max(2, Math.round(outW * scale));
-    outH = Math.max(2, Math.round(outH * scale));
+    outW = Math.max(MIN_OUTPUT_SIDE_PX, Math.round(outW * scale));
+    outH = Math.max(MIN_OUTPUT_SIDE_PX, Math.round(outH * scale));
   }
 
   const dstPoints: Point[] = [
@@ -35,8 +31,7 @@ export function warp(
     { x: 0, y: outH - 1 },
   ];
   const srcPoints: Point[] = [tl, tr, br, bl];
-  // dst → src so we can sample for each output pixel.
-  const H = computeHomography(dstPoints, srcPoints);
+  const outputToSource = computeHomography(dstPoints, srcPoints);
 
   const srcCtx = source.getContext('2d');
   if (!srcCtx) throw new Error('warp: source canvas has no 2D context');
@@ -55,11 +50,10 @@ export function warp(
 
   for (let y = 0; y < outH; y++) {
     for (let x = 0; x < outW; x++) {
-      const w = H[6]! * x + H[7]! * y + H[8]!;
-      const sx = (H[0]! * x + H[1]! * y + H[2]!) / w;
-      const sy = (H[3]! * x + H[4]! * y + H[5]!) / w;
+      const w = outputToSource[6]! * x + outputToSource[7]! * y + outputToSource[8]!;
+      const sx = (outputToSource[0]! * x + outputToSource[1]! * y + outputToSource[2]!) / w;
+      const sy = (outputToSource[3]! * x + outputToSource[4]! * y + outputToSource[5]!) / w;
 
-      // Out-of-bounds → leave transparent black (createImageData zero-inits).
       if (sx < 0 || sy < 0 || sx > srcW - 1 || sy > srcH - 1) continue;
 
       const x0 = Math.floor(sx);

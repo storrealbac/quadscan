@@ -2,6 +2,7 @@ import { resolve } from 'node:path';
 import { defineConfig } from 'vite';
 
 const isIife = process.env.QUADSCAN_BUILD === 'iife';
+const isFirstBuildPass = !isIife;
 
 export default defineConfig({
   define: {
@@ -17,9 +18,6 @@ export default defineConfig({
       fileName: () => (isIife ? 'quadscan.iife.js' : 'quadscan.js'),
     },
     rollupOptions: {
-      // ESM keeps onnxruntime-web external (consumer's bundler handles it).
-      // IIFE inlines everything via inlineDynamicImports for a self-contained
-      // CDN drop-in (`<script src="quadscan.iife.js">`).
       external: isIife ? [] : [/^onnxruntime-web(\/.*)?$/],
       output: isIife
         ? {
@@ -30,7 +28,6 @@ export default defineConfig({
         : {},
     },
     sourcemap: true,
-    // First pass empties dist; second pass appends.
-    emptyOutDir: !isIife,
+    emptyOutDir: isFirstBuildPass,
   },
 });

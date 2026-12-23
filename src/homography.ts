@@ -1,18 +1,9 @@
 import { DegenerateQuadError } from './errors';
 import type { Point } from './types';
 
-/**
- * 3×3 homography stored as a flat Float64Array of length 9 in row-major order:
- *   [h11, h12, h13, h21, h22, h23, h31, h32, h33]
- * Maps src → dst by: dst = H * src / w  (w = h31*x + h32*y + h33)
- */
-export type Homography = Float64Array;
+export type RowMajorHomography3x3 = Float64Array;
 
-/**
- * Compute the 3×3 homography that maps `src` (4 points) → `dst` (4 points) via DLT.
- * @throws DegenerateQuadError if the linear system is singular (collinear / coincident inputs).
- */
-export function computeHomography(src: Point[], dst: Point[]): Homography {
+export function computeHomography(src: Point[], dst: Point[]): RowMajorHomography3x3 {
   if (src.length !== 4 || dst.length !== 4) {
     throw new Error('computeHomography: needs exactly 4 source and 4 destination points');
   }
@@ -33,10 +24,7 @@ export function computeHomography(src: Point[], dst: Point[]): Homography {
   return H;
 }
 
-/**
- * Apply a 3×3 homography to a 2D point.
- */
-export function applyHomography(H: Homography, x: number, y: number): Point {
+export function applyHomography(H: RowMajorHomography3x3, x: number, y: number): Point {
   const w = H[6]! * x + H[7]! * y + H[8]!;
   return {
     x: (H[0]! * x + H[1]! * y + H[2]!) / w,
@@ -44,15 +32,11 @@ export function applyHomography(H: Homography, x: number, y: number): Point {
   };
 }
 
-/**
- * Solve an 8×8 linear system A·h = b via Gauss-Jordan with partial pivoting.
- */
 function solve8(A: number[][], b: number[]): number[] {
   const n = 8;
   const M: number[][] = A.map((row, i) => [...row, b[i]!]);
 
   for (let col = 0; col < n; col++) {
-    // Partial pivot: largest |M[row][col]| at or below row=col.
     let pivot = col;
     let pivotVal = Math.abs(M[col]![col]!);
     for (let row = col + 1; row < n; row++) {

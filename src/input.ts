@@ -11,7 +11,6 @@ export async function coerceToCanvas(input: ScanInput): Promise<HTMLCanvasElemen
 
   if (input instanceof HTMLImageElement) {
     if (input.naturalWidth === 0 || input.naturalHeight === 0) {
-      // Not decoded yet. Force it now.
       try {
         await input.decode();
       } catch (cause) {
@@ -44,7 +43,6 @@ export async function coerceToCanvas(input: ScanInput): Promise<HTMLCanvasElemen
   }
 
   if (input instanceof Blob) {
-    // Covers File too (File extends Blob).
     let bitmap: ImageBitmap;
     try {
       bitmap = await createImageBitmap(input);
