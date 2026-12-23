@@ -1,10 +1,5 @@
 name: Promote dev to main
 
-# Run from Actions → "Promote dev to main" → Run workflow.
-#   pull-request: opens (or refreshes) a dev → main PR to review and merge.
-#   fast-forward: moves main to dev directly, then deploys the site.
-# Both build and check dev first.
-#
 # Without setup, the workflow uses GITHUB_TOKEN, which needs "Allow GitHub
 # Actions to create and approve pull requests" (Settings → Actions → General)
 # for pull-request, and cannot push workflow-file changes for fast-forward.

@@ -22,7 +22,6 @@ for (const entry of all) {
   });
 }
 
-// Maintain insertion order: Introduction, Recipes, Reference
 const GROUP_ORDER = ['Introduction', 'Recipes', 'Reference'];
 const orderedGroups = GROUP_ORDER.filter((g) => groups.has(g)).concat(
   Array.from(groups.keys()).filter((g) => !GROUP_ORDER.includes(g)),
