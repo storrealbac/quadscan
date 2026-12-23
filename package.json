@@ -1,6 +1,6 @@
 {
   "name": "quadscan",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "ML-powered document scanner for the browser. Detects four corners + perspective-corrects via DocAligner ONNX.",
   "type": "module",
   "license": "MIT",
