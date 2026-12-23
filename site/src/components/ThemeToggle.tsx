@@ -2,7 +2,6 @@ import * as React from 'react';
 import { Moon, Sun } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 
-/** Reads the current theme from the documentElement and toggles `.dark`. */
 export function ThemeToggle() {
   const [isDark, setIsDark] = React.useState(true);
 
@@ -15,9 +14,7 @@ export function ThemeToggle() {
     document.documentElement.classList.toggle('dark', next);
     try {
       localStorage.setItem('theme', next ? 'dark' : 'light');
-    } catch {
-      // ignore quota / private-mode errors
-    }
+    } catch {}
     setIsDark(next);
   }, []);
 

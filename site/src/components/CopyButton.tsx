@@ -15,9 +15,7 @@ export function CopyButton({
       await navigator.clipboard.writeText(text);
       setCopied(true);
       setTimeout(() => setCopied(false), 1500);
-    } catch {
-      // ignore (older browsers, insecure contexts)
-    }
+    } catch {}
   }, [text]);
   return (
     <button

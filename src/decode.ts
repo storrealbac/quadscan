@@ -4,12 +4,6 @@ export const HEATMAP_SIZE = 128 as const;
 export const DECODE_RADIUS = 4 as const;
 export const CENTROID_THRESHOLD_RATIO = 0.3 as const;
 
-/**
- * Decode a [4, 128, 128] heatmap to 4 sub-pixel corner coordinates in source-image space.
- * Returns null when any channel's max confidence is below `minConfidence`.
- *
- * Per channel: argmax → window radius 4 → weighted centroid over pixels ≥ 0.3 × max.
- */
 export function decodeCorners(
   heatmap: Float32Array,
   sourceWidth: number,
@@ -60,14 +54,16 @@ export function decodeCorners(
     const cxH = sumW > 0 ? sumX / sumW : px;
     const cyH = sumW > 0 ? sumY / sumW : py;
 
-    // Heatmap cell i covers source pixels [i·s, (i+1)·s); its centre is (i + 0.5)·s - 0.5
-    // in pixel-centre coordinates, the same mapping as resizing the heatmap to the source.
     corners.push({
-      x: (cxH + 0.5) * sx - 0.5,
-      y: (cyH + 0.5) * sy - 0.5,
+      x: heatmapCellCentreToSourcePixel(cxH, sx),
+      y: heatmapCellCentreToSourcePixel(cyH, sy),
       confidence: maxV,
     });
   }
 
   return corners;
+}
+
+function heatmapCellCentreToSourcePixel(cell: number, sourcePixelsPerCell: number): number {
+  return (cell + 0.5) * sourcePixelsPerCell - 0.5;
 }

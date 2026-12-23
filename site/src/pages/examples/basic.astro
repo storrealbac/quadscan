@@ -39,7 +39,6 @@ file.addEventListener('change', () => file.files?.[0] && handle(file.files[0]));
   description="Drop a document photo and watch quadscan detect the corners and rectify the perspective."
 >
   <div id="basic-root" data-sample-url={sampleUrl}>
-    <!-- Drop zone -->
     <div
       id="drop"
       class="relative rounded-lg border-2 border-dashed border-[var(--border)] bg-[var(--card)] p-10 text-center transition-colors hover:border-[var(--foreground)]/40 hover:bg-[var(--accent)] cursor-pointer"
@@ -102,7 +101,6 @@ file.addEventListener('change', () => file.files?.[0] && handle(file.files[0]));
       <span id="status" class="text-[var(--muted-foreground)]"></span>
     </div>
 
-    <!-- Progress -->
     <div
       id="progress-wrap"
       class="mt-4 rounded-lg border border-[var(--border)] bg-[var(--card)] p-4 hidden"
@@ -116,7 +114,6 @@ file.addEventListener('change', () => file.files?.[0] && handle(file.files[0]));
       </div>
     </div>
 
-    <!-- Results -->
     <div id="results" class="mt-8 hidden">
       <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
         <div class="rounded-lg border border-[var(--border)] bg-[var(--card)] overflow-hidden">
@@ -193,7 +190,6 @@ file.addEventListener('change', () => file.files?.[0] && handle(file.files[0]));
   const statInfer = document.getElementById('stat-infer')!;
   const rawJson = document.getElementById('raw-json')!;
 
-  // Drag and drop
   drop.addEventListener('dragover', (e) => {
     e.preventDefault();
     drop.classList.add('border-[var(--foreground)]/40', 'bg-[var(--accent)]');
@@ -268,7 +264,6 @@ file.addEventListener('change', () => file.files?.[0] && handle(file.files[0]));
       }
       lastOutput = r.output as HTMLCanvasElement;
 
-      // Draw original + corners
       const bitmap = await createImageBitmap(blob);
       orig.width = bitmap.width;
       orig.height = bitmap.height;
@@ -277,7 +272,6 @@ file.addEventListener('change', () => file.files?.[0] && handle(file.files[0]));
       drawCornerOverlay(octx, r.corners!);
       bitmap.close?.();
 
-      // Drop in warped result
       warpHost.innerHTML = '';
       const out = r.output as HTMLCanvasElement;
       out.className = 'max-w-full max-h-[400px] rounded';
@@ -312,7 +306,7 @@ file.addEventListener('change', () => file.files?.[0] && handle(file.files[0]));
     corners: import('../../../../src').CornerPoints,
   ) {
     const { topLeft, topRight, bottomRight, bottomLeft } = corners;
-    const stroke = '#a3e635'; // lime-400, visible on light + dark
+    const stroke = '#a3e635';
     ctx.strokeStyle = stroke;
     ctx.fillStyle = stroke;
     ctx.lineWidth = Math.max(4, Math.min(ctx.canvas.width, ctx.canvas.height) / 200);

@@ -4,10 +4,11 @@ import { runInference } from './inference';
 import { coerceToCanvas } from './input';
 import { convertOutput } from './output';
 import { preprocess } from './preprocess';
-import { emitProgress } from './progress';
+import { emitProgressIgnoringThrows } from './progress';
 import { isConvexQuad, reorderTLTRBRBL } from './reorder';
 import { type LoadedSession, loadSession } from './session';
 import type {
+  CornerPoint,
   CornerPointInput,
   CornerPoints,
   CornerPointsInput,
@@ -17,7 +18,7 @@ import type {
   ScanResult,
   Timing,
 } from './types';
-import { warp } from './warp';
+import { MIN_OUTPUT_SIDE_PX, warp } from './warp';
 
 const DEFAULT_MAX_OUTPUT_DIM = 2048;
 const DEFAULT_MIN_CONFIDENCE = 0.1;
@@ -107,17 +108,7 @@ export class Quadscan {
    * @throws DOMException('AbortError') if `options.signal` was aborted.
    */
   async scan(input: ScanInput, callerOptions: ScanOptions = {}): Promise<ScanResult> {
-    // Snapshot: the caller may reuse and mutate the object for the next scan.
-    // Read each field explicitly so getters (e.g. on a class instance) count.
-    const options: ScanSnapshot = {
-      mode: callerOptions.mode,
-      output: callerOptions.output,
-      maxOutputDimension: callerOptions.maxOutputDimension,
-      minDetectionConfidence: callerOptions.minDetectionConfidence,
-      signal: callerOptions.signal,
-      onProgress: callerOptions.onProgress,
-      debug: callerOptions.debug,
-    };
+    const options = snapshotAgainstCallerMutation(callerOptions);
     const mode = options.mode ?? 'detect';
     const outputFormat = options.output ?? 'canvas';
     const maxDim = validateMaxDim(options.maxOutputDimension);
@@ -154,19 +145,19 @@ export class Quadscan {
 
     const t0 = performance.now();
     const canvas = await coerceToCanvas(input);
-    emitProgress(onProgress, { phase: 'preprocess' });
+    emitProgressIgnoringThrows(onProgress, { phase: 'preprocess' });
     const { tensor, dims, sourceWidth, sourceHeight } = preprocess(canvas, loaded.normalization);
     timings.push({ step: 'preprocess', ms: performance.now() - t0 });
     throwIfAborted(signal);
 
     const t1 = performance.now();
-    emitProgress(onProgress, { phase: 'inference' });
+    emitProgressIgnoringThrows(onProgress, { phase: 'inference' });
     const output = await runInference(loaded.session, tensor, dims);
     timings.push({ step: 'inference', ms: performance.now() - t1 });
     throwIfAborted(signal);
 
     const t2 = performance.now();
-    emitProgress(onProgress, { phase: 'decode' });
+    emitProgressIgnoringThrows(onProgress, { phase: 'decode' });
     const raw = decodeCorners(output.data, sourceWidth, sourceHeight, minConf);
     timings.push({ step: 'decode', ms: performance.now() - t2 });
 
@@ -205,7 +196,7 @@ export class Quadscan {
     if (mode === 'extract') {
       throwIfAborted(signal);
       const t4 = performance.now();
-      emitProgress(onProgress, { phase: 'warp' });
+      emitProgressIgnoringThrows(onProgress, { phase: 'warp' });
       const warped = warp(canvas, corners, maxDim);
       timings.push({ step: 'warp', ms: performance.now() - t4 });
       renderedOutput = convertOutput(warped, outputFormat);
@@ -289,10 +280,6 @@ export class Quadscan {
     this.dispose();
   }
 
-  // ───────────────────────────────────────────────────────────────────
-  // Static singleton convenience methods
-  // ───────────────────────────────────────────────────────────────────
-
   static #shared: Quadscan | null = null;
 
   static #getShared(): Quadscan {
@@ -347,7 +334,7 @@ export class Quadscan {
         promise: loadSession(
           this.#opts,
           (event) => {
-            for (const listener of listeners) emitProgress(listener, event);
+            for (const listener of listeners) emitProgressIgnoringThrows(listener, event);
           },
           controller.signal,
         ).then(
@@ -404,11 +391,18 @@ export class Quadscan {
 
 type ScanSnapshot = { [K in keyof ScanOptions]-?: ScanOptions[K] | undefined };
 
-/**
- * One model load and the session it produces. `users` counts the calls that
- * wait for or run on it; a retired slot (after `dispose()`) is released when
- * the last of them returns, and a load nobody waits for is aborted.
- */
+function snapshotAgainstCallerMutation(callerOptions: ScanOptions): ScanSnapshot {
+  return {
+    mode: callerOptions.mode,
+    output: callerOptions.output,
+    maxOutputDimension: callerOptions.maxOutputDimension,
+    minDetectionConfidence: callerOptions.minDetectionConfidence,
+    signal: callerOptions.signal,
+    onProgress: callerOptions.onProgress,
+    debug: callerOptions.debug,
+  };
+}
+
 interface SessionSlot {
   controller: AbortController;
   listeners: Set<NonNullable<ScanOptions['onProgress']>>;
@@ -433,10 +427,10 @@ function raceAbort<T>(promise: Promise<T>, signal?: AbortSignal): Promise<T> {
 
 function validateMaxDim(value: number | undefined): number {
   const maxDim = value ?? DEFAULT_MAX_OUTPUT_DIM;
-  if (!(Number.isFinite(maxDim) && maxDim >= 2)) {
+  if (!(Number.isFinite(maxDim) && maxDim >= MIN_OUTPUT_SIDE_PX)) {
     throw new InvalidInputError(
       'maxOutputDimension',
-      `maxOutputDimension must be a finite number of at least 2 (got ${maxDim}).`,
+      `maxOutputDimension must be a finite number of at least ${MIN_OUTPUT_SIDE_PX} (got ${maxDim}).`,
     );
   }
   return Math.floor(maxDim);
@@ -450,7 +444,7 @@ function throwIfAborted(signal?: AbortSignal): void {
 
 const CORNER_KEYS = ['topLeft', 'topRight', 'bottomRight', 'bottomLeft'] as const;
 
-function validateAndFillCorners(corners: CornerPointsInput): CornerPoints {
+function validateAndFillCorners(corners: unknown): CornerPoints {
   if (!corners || typeof corners !== 'object') {
     const got = corners === null ? 'null' : typeof corners;
     throw new InvalidInputError(
@@ -458,50 +452,31 @@ function validateAndFillCorners(corners: CornerPointsInput): CornerPoints {
       `corners must be an object with topLeft, topRight, bottomRight and bottomLeft (got ${got}).`,
     );
   }
-  // Cast via unknown so we can probe for missing/undefined sub-keys at runtime
-  // even though the static type guarantees them.
-  const bag = corners as unknown as Record<string, CornerPointInput | undefined>;
-  for (const key of CORNER_KEYS) {
-    const c = bag[key];
-    if (!c || typeof c !== 'object') {
-      throw new InvalidInputError(
-        `corners.${key}`,
-        `corners.${key}: missing or not an object (expected { x, y, confidence? }).`,
-      );
-    }
-    if (!Number.isFinite(c.x) || !Number.isFinite(c.y)) {
-      throw new InvalidInputError(
-        `corners.${key}`,
-        `corners.${key}: x and y must be finite numbers (got x=${String(c.x)}, y=${String(c.y)}).`,
-      );
-    }
-    if (c.confidence !== undefined && !(c.confidence >= 0 && c.confidence <= 1)) {
-      throw new InvalidInputError(
-        `corners.${key}`,
-        `corners.${key}: confidence must be a number in [0, 1] (got ${String(c.confidence)}).`,
-      );
-    }
+  const unvalidated = corners as Record<string, CornerPointInput | undefined>;
+  const [topLeft, topRight, bottomRight, bottomLeft] = CORNER_KEYS.map((key) =>
+    validateAndFillCorner(key, unvalidated[key]),
+  ) as [CornerPoint, CornerPoint, CornerPoint, CornerPoint];
+  return { topLeft, topRight, bottomRight, bottomLeft };
+}
+
+function validateAndFillCorner(key: string, c: CornerPointInput | undefined): CornerPoint {
+  if (!c || typeof c !== 'object') {
+    throw new InvalidInputError(
+      `corners.${key}`,
+      `corners.${key}: missing or not an object (expected { x, y, confidence? }).`,
+    );
   }
-  return {
-    topLeft: {
-      x: corners.topLeft.x,
-      y: corners.topLeft.y,
-      confidence: corners.topLeft.confidence ?? 1,
-    },
-    topRight: {
-      x: corners.topRight.x,
-      y: corners.topRight.y,
-      confidence: corners.topRight.confidence ?? 1,
-    },
-    bottomRight: {
-      x: corners.bottomRight.x,
-      y: corners.bottomRight.y,
-      confidence: corners.bottomRight.confidence ?? 1,
-    },
-    bottomLeft: {
-      x: corners.bottomLeft.x,
-      y: corners.bottomLeft.y,
-      confidence: corners.bottomLeft.confidence ?? 1,
-    },
-  };
+  if (!Number.isFinite(c.x) || !Number.isFinite(c.y)) {
+    throw new InvalidInputError(
+      `corners.${key}`,
+      `corners.${key}: x and y must be finite numbers (got x=${String(c.x)}, y=${String(c.y)}).`,
+    );
+  }
+  if (c.confidence !== undefined && !(c.confidence >= 0 && c.confidence <= 1)) {
+    throw new InvalidInputError(
+      `corners.${key}`,
+      `corners.${key}: confidence must be a number in [0, 1] (got ${String(c.confidence)}).`,
+    );
+  }
+  return { x: c.x, y: c.y, confidence: c.confidence ?? 1 };
 }

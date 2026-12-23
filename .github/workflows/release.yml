@@ -1,20 +1,8 @@
 name: Release
 
-# Run from Actions → "Release" → Run workflow, with the branch set to main.
-# It releases what is on main:
-#   1. checks and builds main,
-#   2. bumps package.json (patch/minor/major) and tags vX.Y.Z,
-#   3. publishes to npm (jsDelivr's npm and GitHub mirrors then serve the
-#      <script> build and the models for that version),
-#   4. pushes the commit and the tag to main, and merges main back into dev,
-#   5. creates the GitHub release, redeploys the site and purges jsDelivr's
-#      cached "latest" / "@major" files.
-# With dry-run, it stops after `npm publish --dry-run` and pushes nothing.
-#
 # npm auth: either configure trusted publishing on npmjs.com (package
 # settings → Trusted publisher → GitHub Actions, workflow "release.yml"), or
 # add an NPM_TOKEN secret with publish rights.
-# Pushing to main uses PROMOTE_TOKEN when set, like promote-dev.yml.
 
 on:
   workflow_dispatch:
@@ -93,7 +81,6 @@ jobs:
           echo "version=$version" >> "$GITHUB_OUTPUT"
           echo "major=${version%%.*}" >> "$GITHUB_OUTPUT"
 
-      # prepack rebuilds dist/ with the new version baked into the model URLs.
       - name: Publish to npm
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}

@@ -16,7 +16,6 @@ permissions:
   pages: write
   id-token: write
 
-# Allow only one concurrent deployment, skipping queued runs.
 concurrency:
   group: pages
   cancel-in-progress: false
@@ -35,10 +34,6 @@ jobs:
           cache-dependency-path: |
             package-lock.json
             site/package-lock.json
-      # The site imports the library source from `../src/index.ts`. That source
-      # does `await import('onnxruntime-web')`, and Node module resolution walks
-      # UP from `src/inference.ts`, so it looks for `node_modules` at the repo
-      # root (NOT at site/). We install both layers.
       - name: Install root dependencies (onnxruntime-web for the imported lib)
         run: npm ci
       - name: Install site dependencies

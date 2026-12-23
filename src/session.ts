@@ -1,42 +1,32 @@
 import { ModelLoadError } from './errors';
-import { type ProgressCallback, emitProgress } from './progress';
+import { type ProgressCallback, emitProgressIgnoringThrows } from './progress';
 import type { Normalization, QuadscanOptions } from './types';
 
-// Injected at build time via vite define; falls back to "latest" in dev/tests.
 declare const __QUADSCAN_VERSION__: string | undefined;
 export const PKG_VERSION: string =
   typeof __QUADSCAN_VERSION__ !== 'undefined' ? __QUADSCAN_VERSION__ : 'latest';
 
 const MODEL_FILES = {
-  lcnet: 'models/lcnet100_h_e_bifpn_256_fp32.onnx',
-  fastvit: 'models/fastvit_t8_h_e_bifpn_256_fp32.onnx',
+  lcnet: { path: 'models/lcnet100_h_e_bifpn_256_fp32.onnx', publishedIn: 'npm-tarball' },
+  fastvit: { path: 'models/fastvit_t8_h_e_bifpn_256_fp32.onnx', publishedIn: 'github-tag' },
 } as const;
-
-// LCNet ships in the npm tarball (~4.5 MB) so it's served from the published
-// package via jsdelivr's npm mirror. FastViT (~13 MB) is intentionally NOT in
-// the tarball to keep `npm install quadscan` lean; jsdelivr fetches it from
-// the GitHub repo at the matching version tag instead.
-const NPM_BUNDLED: Record<keyof typeof MODEL_FILES, boolean> = {
-  lcnet: true,
-  fastvit: false,
-};
 const GH_REPO = 'storrealbac/quadscan';
 
-// `onnxruntime-web`'s default WASM auto-discovery walks up from the module
-// URL and frequently 404s under modern bundlers (vite serves the JS from
-// `/node_modules/.vite/deps/...` but the .wasm files live elsewhere). We
-// default to jsdelivr's mirror of the same version we depend on. Users who
-// self-host can override via `{ wasmPaths }`.
-const ORT_VERSION = '1.20.1';
-const DEFAULT_WASM_PATHS = `https://cdn.jsdelivr.net/npm/onnxruntime-web@${ORT_VERSION}/dist/`;
+// `onnxruntime-web` looks for its WASM files next to its own module URL, which
+// 404s under bundlers (vite serves the JS from `/node_modules/.vite/deps/...`
+// but the .wasm files live elsewhere).
+function jsdelivrWasmPathsFor(ortVersion: string): string {
+  return `https://cdn.jsdelivr.net/npm/onnxruntime-web@${ortVersion}/dist/`;
+}
 
 export function resolveModelUrl(opts: QuadscanOptions): string {
   if (opts.modelUrl) return opts.modelUrl;
   const preset = opts.model ?? 'lcnet';
-  if (NPM_BUNDLED[preset]) {
-    return `https://cdn.jsdelivr.net/npm/quadscan@${PKG_VERSION}/${MODEL_FILES[preset]}`;
+  const { path, publishedIn } = MODEL_FILES[preset];
+  if (publishedIn === 'npm-tarball') {
+    return `https://cdn.jsdelivr.net/npm/quadscan@${PKG_VERSION}/${path}`;
   }
-  return `https://cdn.jsdelivr.net/gh/${GH_REPO}@v${PKG_VERSION}/${MODEL_FILES[preset]}`;
+  return `https://cdn.jsdelivr.net/gh/${GH_REPO}@v${PKG_VERSION}/${path}`;
 }
 
 export function resolveNormalization(url: string, opts: QuadscanOptions): Normalization {
@@ -77,7 +67,7 @@ export async function loadSession(
   }
   if (signal?.aborted) throw new DOMException('Aborted', 'AbortError');
 
-  emitProgress(onProgress, { phase: 'model-compile' });
+  emitProgressIgnoringThrows(onProgress, { phase: 'model-compile' });
   let session: LoadedSession['session'];
   try {
     const ort = await import('onnxruntime-web/wasm');
@@ -86,7 +76,7 @@ export async function loadSession(
     ort.env.wasm.wasmPaths =
       opts.wasmPaths !== undefined
         ? new URL(opts.wasmPaths, document.baseURI).href
-        : DEFAULT_WASM_PATHS;
+        : jsdelivrWasmPathsFor(ort.env.versions.web ?? ort.env.versions.common);
     session = await ort.InferenceSession.create(buffer, {
       executionProviders: opts.executionProviders ?? ['wasm'],
       graphOptimizationLevel: 'all',
@@ -116,7 +106,7 @@ async function readBody(response: Response, onProgress?: ProgressCallback): Prom
       if (value) {
         chunks.push(value);
         loaded += value.length;
-        emitProgress(onProgress, {
+        emitProgressIgnoringThrows(onProgress, {
           phase: 'model-download',
           loaded,
           total: total || loaded,
@@ -127,7 +117,7 @@ async function readBody(response: Response, onProgress?: ProgressCallback): Prom
     const buf = new Uint8Array(await response.arrayBuffer());
     chunks.push(buf);
     loaded = buf.length;
-    emitProgress(onProgress, { phase: 'model-download', loaded, total: loaded });
+    emitProgressIgnoringThrows(onProgress, { phase: 'model-download', loaded, total: loaded });
   }
 
   const buffer = new Uint8Array(loaded);

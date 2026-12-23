@@ -29,7 +29,6 @@ export function preprocess(
   const sub = normalization === 'minus-one-one' ? 1 : 0;
 
   for (let i = 0, p = 0; i < data.length; i += 4, p++) {
-    // data is RGBA HWC uint8; tensor is RGB CHW float32.
     tensor[p] = data[i]! / div - sub;
     tensor[p + plane] = data[i + 1]! / div - sub;
     tensor[p + 2 * plane] = data[i + 2]! / div - sub;

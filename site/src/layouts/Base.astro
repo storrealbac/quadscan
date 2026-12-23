@@ -31,12 +31,11 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
       rel="stylesheet"
     />
     <script is:inline>
-      // Theme bootstrap. Runs before paint to avoid FOUC.
       (function () {
         try {
           var stored = localStorage.getItem('theme');
           var prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
-          var dark = stored ? stored === 'dark' : true; // default: dark
+          var dark = stored ? stored === 'dark' : true;
           if (stored === null && !prefersDark) dark = false;
           document.documentElement.classList.toggle('dark', dark);
         } catch (e) {

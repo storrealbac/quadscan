@@ -1,21 +1,6 @@
 import { DegenerateQuadError, QuadscanError } from './errors';
 import type { CornerPoint, CornerPoints, Point } from './types';
 
-/**
- * Reorder 4 unordered corners into TL/TR/BR/BL.
- *
- * The corners are sorted by angle around their centroid, which gives the
- * quad's boundary in clockwise order (image y grows downwards) at any
- * rotation. Of the four ways to label that ring, the one whose top and bottom
- * edges point most to the right and whose left and right edges point most
- * downwards wins, so a skewed or perspective-distorted page keeps its
- * orientation even when a side corner has the smallest `x + y`.
- *
- * @throws QuadscanError ('INTERNAL_ERROR') if the input doesn't contain exactly 4 corners
- *   (should not happen in normal use: decode always returns 4 corners or null).
- * @throws DegenerateQuadError if the 4 corners don't form a convex quadrilateral
- *   (concave, collinear or coincident corners).
- */
 export function reorderTLTRBRBL(corners: CornerPoint[]): CornerPoints {
   if (corners.length !== 4) {
     throw new QuadscanError(
@@ -38,7 +23,7 @@ export function reorderTLTRBRBL(corners: CornerPoint[]): CornerPoints {
       CornerPoint,
       CornerPoint,
     ];
-    const score = tr.x + br.x - tl.x - bl.x + (bl.y + br.y - tl.y - tr.y);
+    const score = uprightness(tl, tr, br, bl);
     if (score > bestScore) {
       bestScore = score;
       start = i;
@@ -57,11 +42,14 @@ export function reorderTLTRBRBL(corners: CornerPoint[]): CornerPoints {
   return ordered;
 }
 
-/**
- * True when TL → TR → BR → BL walks the boundary of a convex quadrilateral
- * with non-zero area, in either direction. False for self-intersecting
- * (bow-tie), concave, collinear or coincident corners.
- */
+function uprightness(tl: Point, tr: Point, br: Point, bl: Point): number {
+  const rightwardTopAndBottomEdges = tr.x + br.x - tl.x - bl.x;
+  const downwardLeftAndRightEdges = bl.y + br.y - tl.y - tr.y;
+  return rightwardTopAndBottomEdges + downwardLeftAndRightEdges;
+}
+
+const MIN_QUAD_AREA_PX2 = 1;
+
 export function isConvexQuad(corners: {
   topLeft: Point;
   topRight: Point;
@@ -82,5 +70,5 @@ export function isConvexQuad(corners: {
     sign = s;
     area += a.x * b.y - b.x * a.y;
   }
-  return Math.abs(area) / 2 >= 1;
+  return Math.abs(area) / 2 >= MIN_QUAD_AREA_PX2;
 }

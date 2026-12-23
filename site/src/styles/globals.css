@@ -2,7 +2,6 @@
 
 @custom-variant dark (&:where(.dark, .dark *));
 
-/* ─── shadcn "Zinc" palette ──────────────────────────────────────── */
 :root {
   --background: oklch(1 0 0);
   --foreground: oklch(0.141 0.005 285.823);
@@ -80,7 +79,6 @@
     'Liberation Mono', 'Courier New', monospace;
 }
 
-/* ─── Base ─────────────────────────────────────────────────────────── */
 @layer base {
   * {
     border-color: var(--border);
@@ -109,7 +107,6 @@
   }
 }
 
-/* ─── Shiki code blocks ───────────────────────────────────────────── */
 .astro-code,
 .expressive-code {
   border-radius: var(--radius);
@@ -133,7 +130,6 @@
   text-decoration: var(--shiki-dark-text-decoration) !important;
 }
 
-/* ─── Prose for markdown docs ─────────────────────────────────────── */
 .prose {
   color: var(--foreground);
   max-width: none;

@@ -214,7 +214,6 @@ async function redraw() {
     renderHandles(corners);
 
     try {
-      // Warp the original bitmap: `src` now has the quad overlay drawn on it.
       const r = await q.extract(img, corners);
       const w = r.output as HTMLCanvasElement;
       out.width = w.width;
