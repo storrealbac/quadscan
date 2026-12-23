@@ -1,233 +1,618 @@
 @import 'tailwindcss';
+/*
+ * The tactui theme (every color and surface token) and its components, in
+ * Tailwind's components layer: above its reset, below its utilities, so a
+ * utility in a className (hidden, w-full, ...) still applies to a component.
+ */
+@import '../../vendor/tactui/tactui.css' layer(components);
 
 @custom-variant dark (&:where(.dark, .dark *));
 
-/* ─── shadcn "Zinc" palette ──────────────────────────────────────── */
-:root {
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.141 0.005 285.823);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.141 0.005 285.823);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.141 0.005 285.823);
-  --primary: oklch(0.21 0.006 285.885);
-  --primary-foreground: oklch(0.985 0 0);
-  --secondary: oklch(0.967 0.001 286.375);
-  --secondary-foreground: oklch(0.21 0.006 285.885);
-  --muted: oklch(0.967 0.001 286.375);
-  --muted-foreground: oklch(0.552 0.016 285.938);
-  --accent: oklch(0.967 0.001 286.375);
-  --accent-foreground: oklch(0.21 0.006 285.885);
-  --destructive: oklch(0.577 0.245 27.325);
-  --destructive-foreground: oklch(0.985 0 0);
-  --border: oklch(0.92 0.004 286.32);
-  --input: oklch(0.92 0.004 286.32);
-  --ring: oklch(0.705 0.015 286.067);
-  --radius: 0.625rem;
-}
-
-.dark {
-  --background: oklch(0.141 0.005 285.823);
-  --foreground: oklch(0.985 0 0);
-  --card: oklch(0.18 0.006 285.885);
-  --card-foreground: oklch(0.985 0 0);
-  --popover: oklch(0.18 0.006 285.885);
-  --popover-foreground: oklch(0.985 0 0);
-  --primary: oklch(0.985 0 0);
-  --primary-foreground: oklch(0.21 0.006 285.885);
-  --secondary: oklch(0.21 0.006 285.885);
-  --secondary-foreground: oklch(0.985 0 0);
-  --muted: oklch(0.21 0.006 285.885);
-  --muted-foreground: oklch(0.705 0.015 286.067);
-  --accent: oklch(0.27 0.006 286);
-  --accent-foreground: oklch(0.985 0 0);
-  --destructive: oklch(0.396 0.141 25.723);
-  --destructive-foreground: oklch(0.985 0 0);
-  --border: oklch(1 0 0 / 10%);
-  --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.552 0.016 285.938);
-}
-
+/*
+ * Tailwind is used for page layout only. Colors, surfaces and controls come
+ * from tactui: read its tokens (--background, --tu-well, ...) from here.
+ */
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-card: var(--card);
-  --color-card-foreground: var(--card-foreground);
-  --color-popover: var(--popover);
-  --color-popover-foreground: var(--popover-foreground);
   --color-primary: var(--primary);
-  --color-primary-foreground: var(--primary-foreground);
-  --color-secondary: var(--secondary);
-  --color-secondary-foreground: var(--secondary-foreground);
   --color-muted: var(--muted);
   --color-muted-foreground: var(--muted-foreground);
   --color-accent: var(--accent);
-  --color-accent-foreground: var(--accent-foreground);
-  --color-destructive: var(--destructive);
-  --color-destructive-foreground: var(--destructive-foreground);
   --color-border: var(--border);
-  --color-input: var(--input);
-  --color-ring: var(--ring);
-  --radius-sm: calc(var(--radius) - 4px);
-  --radius-md: calc(var(--radius) - 2px);
-  --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) + 4px);
-  --font-sans:
-    'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto,
-    'Helvetica Neue', Arial, sans-serif;
-  --font-mono:
-    'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas,
-    'Liberation Mono', 'Courier New', monospace;
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-jetbrains-mono), ui-monospace, monospace;
 }
 
-/* ─── Base ─────────────────────────────────────────────────────────── */
+/* tactui's own font rules read these two. */
+:root {
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-jetbrains-mono), ui-monospace, monospace;
+  --header-height: 64px;
+}
+
 @layer base {
   * {
-    border-color: var(--border);
+    border-color: var(--tu-line);
   }
   html {
     -webkit-text-size-adjust: 100%;
     text-size-adjust: 100%;
-    scroll-behavior: smooth;
+    /* The scrollbar keeps its room, so a page that grows past the fold, or a
+       dialog that locks the scroll, does not move anything sideways. */
+    scrollbar-gutter: stable;
+    scroll-padding-top: calc(var(--header-height) + 24px);
   }
   body {
-    background-color: var(--background);
-    color: var(--foreground);
-    font-family: var(--font-sans);
     font-feature-settings:
       'rlig' 1,
       'calt' 1;
     -webkit-font-smoothing: antialiased;
   }
-  code,
-  pre,
-  kbd {
+  ::selection {
+    background: color-mix(in srgb, var(--primary) 28%, transparent);
+  }
+}
+
+/* The site's own classes sit in the same layer, after tactui. */
+@layer components {
+  .mono {
     font-family: var(--font-mono);
   }
-  ::selection {
-    background: color-mix(in oklab, var(--foreground) 18%, transparent);
+
+  .muted {
+    color: var(--muted-foreground);
   }
-}
 
-/* ─── Shiki code blocks ───────────────────────────────────────────── */
-.astro-code,
-.expressive-code {
-  border-radius: var(--radius);
-  border: 1px solid var(--border);
-  padding: 1rem 1.25rem;
-  font-size: 0.875rem;
-  line-height: 1.6;
-  overflow-x: auto;
-}
+  /* ─── Header ──────────────────────────────────────────────────────── */
+  .site-header {
+    position: sticky;
+    top: 0;
+    z-index: 40;
+    height: var(--header-height);
+    border-bottom: 1px solid var(--tu-line);
+    background: color-mix(in srgb, var(--card) 88%, transparent);
+    box-shadow: 0 1px var(--tu-shine);
+    backdrop-filter: blur(12px);
+  }
 
-.astro-code {
-  background-color: transparent !important;
-}
+  /* The sections of the site: a sunken track, the current one is the raised tile. */
+  .nav-track {
+    align-items: center;
+    gap: 2px;
+    padding: 4px;
+    border-radius: calc(var(--radius) + 1px);
+    background: var(--tu-well);
+    box-shadow: var(--tu-sunken-shadow);
+  }
+  .nav-link {
+    display: inline-flex;
+    align-items: center;
+    height: 32px;
+    padding: 0 14px;
+    border: 1px solid transparent;
+    border-radius: calc(var(--radius) - 3px);
+    color: var(--muted-foreground);
+    font-size: 13.5px;
+    font-weight: 550;
+    line-height: 1;
+    white-space: nowrap;
+    transition: color var(--tu-feedback);
+  }
+  .nav-link:hover {
+    color: var(--foreground);
+  }
+  .nav-link:focus-visible {
+    outline: 3px solid var(--ring);
+    outline-offset: 2px;
+  }
+  .nav-link[aria-current='page'] {
+    border-color: var(--tu-rim);
+    background: var(--tu-raised-bg);
+    box-shadow:
+      0 2px 4px var(--tu-shade),
+      inset 0 1px var(--tu-shine);
+    color: var(--foreground);
+  }
 
-.dark .astro-code,
-.dark .astro-code span {
-  color: var(--shiki-dark) !important;
-  background-color: var(--shiki-dark-bg) !important;
-  font-style: var(--shiki-dark-font-style) !important;
-  font-weight: var(--shiki-dark-font-weight) !important;
-  text-decoration: var(--shiki-dark-text-decoration) !important;
-}
+  /* The search key: drawn as a field, because it opens one. */
+  .search-trigger {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    width: 232px;
+    height: 36px;
+    padding: 0 8px 0 11px;
+    border: 0;
+    border-radius: calc(var(--radius) - 2px);
+    background: var(--tu-field);
+    box-shadow: var(--tu-sunken-shadow);
+    color: var(--muted-foreground);
+    font: inherit;
+    font-size: 13.5px;
+    text-align: start;
+    cursor: pointer;
+  }
+  .search-trigger:hover {
+    color: var(--foreground);
+  }
+  .search-trigger:focus-visible {
+    outline: 3px solid var(--ring);
+    outline-offset: 2px;
+  }
+  .search-trigger svg {
+    flex-shrink: 0;
+    width: 16px;
+    height: 16px;
+  }
+  .search-trigger > span {
+    flex: 1;
+  }
+  /* "Ctrl K" or "⌘ K": the slot is as wide as the longer one. */
+  .search-trigger kbd {
+    justify-content: center;
+    min-width: 46px;
+  }
 
-/* ─── Prose for markdown docs ─────────────────────────────────────── */
-.prose {
-  color: var(--foreground);
-  max-width: none;
-  font-size: 0.95rem;
-  line-height: 1.7;
-}
-.prose h1 {
-  font-size: 2rem;
-  font-weight: 600;
-  letter-spacing: -0.025em;
-  margin-bottom: 1rem;
-  scroll-margin-top: 6rem;
-}
-.prose h2 {
-  font-size: 1.5rem;
-  font-weight: 600;
-  letter-spacing: -0.02em;
-  margin-top: 2.5rem;
-  margin-bottom: 0.75rem;
-  padding-bottom: 0.5rem;
-  border-bottom: 1px solid var(--border);
-  scroll-margin-top: 6rem;
-}
-.prose h3 {
-  font-size: 1.15rem;
-  font-weight: 600;
-  margin-top: 2rem;
-  margin-bottom: 0.5rem;
-  scroll-margin-top: 6rem;
-}
-.prose p,
-.prose ul,
-.prose ol {
-  margin-top: 0.75rem;
-  margin-bottom: 0.75rem;
-}
-.prose ul {
-  list-style: disc;
-  padding-left: 1.5rem;
-}
-.prose ol {
-  list-style: decimal;
-  padding-left: 1.5rem;
-}
-.prose li {
-  margin: 0.25rem 0;
-}
-.prose a {
-  color: var(--foreground);
-  text-decoration: underline;
-  text-underline-offset: 3px;
-  text-decoration-color: color-mix(in oklab, var(--foreground) 40%, transparent);
-}
-.prose a:hover {
-  text-decoration-color: var(--foreground);
-}
-.prose strong {
-  font-weight: 600;
-  color: var(--foreground);
-}
-.prose code:not(pre code) {
-  background: var(--muted);
-  padding: 0.125rem 0.375rem;
-  border-radius: 0.3rem;
-  font-size: 0.825em;
-  border: 1px solid var(--border);
-}
-.prose pre {
-  margin: 1rem 0;
-}
-.prose blockquote {
-  border-left: 3px solid var(--border);
-  padding: 0.25rem 1rem;
-  color: var(--muted-foreground);
-  margin: 1rem 0;
-}
-.prose table {
-  width: 100%;
-  border-collapse: collapse;
-  margin: 1.25rem 0;
-  font-size: 0.875rem;
-}
-.prose th,
-.prose td {
-  border: 1px solid var(--border);
-  padding: 0.5rem 0.75rem;
-  text-align: left;
-}
-.prose th {
-  background: var(--muted);
-  font-weight: 600;
-}
-.prose hr {
-  border: 0;
-  border-top: 1px solid var(--border);
-  margin: 2rem 0;
+  /* The list of results keeps one height, so the palette never changes size
+     while someone types in it. */
+  [data-slot='dialog-content'] [data-slot='command-list'] {
+    height: 300px;
+  }
+
+  /* ─── Docs chrome ─────────────────────────────────────────────────── */
+  .side-heading {
+    margin: 0 0 6px;
+    padding: 0 12px;
+    color: var(--muted-foreground);
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+  }
+  .side-item {
+    justify-content: flex-start !important;
+    width: 100%;
+    font-weight: 500 !important;
+  }
+  .side-item[aria-current='page'] {
+    color: var(--foreground);
+  }
+
+  .toc a {
+    display: block;
+    padding: 5px 0 5px 14px;
+    border-inline-start: 2px solid var(--tu-line);
+    color: var(--muted-foreground);
+    font-size: 13px;
+    line-height: 1.4;
+  }
+  .toc a[data-depth='3'] {
+    padding-inline-start: 26px;
+  }
+  .toc a:hover {
+    border-color: var(--tu-tick);
+    color: var(--foreground);
+  }
+
+  /* A panel: tactui's surface for things that hold other things. */
+  .panel {
+    border: 1px solid var(--border);
+    border-radius: calc(var(--radius) + 8px);
+    background: var(--tu-panel-bg);
+    box-shadow: var(--tu-panel-shadow);
+  }
+
+  /* A small sunken tile that holds an icon. */
+  .icon-well {
+    display: inline-flex;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    height: 40px;
+    border-radius: calc(var(--radius) - 2px);
+    background: var(--tu-well);
+    box-shadow: var(--tu-sunken-shadow);
+    color: var(--tu-accent-text);
+  }
+  .icon-well svg {
+    width: 18px;
+    height: 18px;
+  }
+
+  /* ─── Prose: the markdown docs ────────────────────────────────────── */
+  .prose {
+    font-size: 15px;
+    line-height: 1.7;
+  }
+  .prose h1 {
+    margin: 0 0 22px;
+    font-size: clamp(30px, 3.4vw, 40px);
+    font-weight: 650;
+    line-height: 1.15;
+    letter-spacing: -0.045em;
+  }
+  .prose h2,
+  .prose h3 {
+    letter-spacing: -0.025em;
+  }
+  .prose h2 {
+    margin: 52px 0 14px;
+    font-size: 22px;
+    font-weight: 630;
+    line-height: 1.3;
+  }
+  .prose h3 {
+    margin: 34px 0 10px;
+    font-size: 16.5px;
+    font-weight: 620;
+    line-height: 1.35;
+  }
+  .prose p {
+    margin: 0 0 16px;
+    color: var(--muted-foreground);
+  }
+  .prose strong {
+    color: var(--foreground);
+    font-weight: 600;
+  }
+  .prose a {
+    color: var(--foreground);
+    font-weight: 500;
+    text-decoration: underline;
+    text-decoration-color: var(--tu-tick);
+    text-underline-offset: 3px;
+  }
+  .prose a:hover {
+    text-decoration-color: var(--primary);
+  }
+  .prose ul,
+  .prose ol {
+    display: grid;
+    gap: 8px;
+    margin: 0 0 18px;
+    padding-inline-start: 22px;
+    color: var(--muted-foreground);
+    line-height: 1.65;
+  }
+  .prose ul {
+    list-style: disc;
+  }
+  .prose ol {
+    list-style: decimal;
+  }
+  .prose li::marker {
+    color: var(--tu-tick);
+  }
+
+  /* Inline code is a small engraved plate. */
+  .prose code:not(pre code) {
+    padding: 2px 6px;
+    border-radius: 6px;
+    background: var(--tu-well);
+    box-shadow:
+      inset 0 1px 2px var(--tu-shade),
+      0 1px 0 var(--tu-shine);
+    color: var(--foreground);
+    font-size: 0.86em;
+    white-space: nowrap;
+  }
+
+  /*
+   * A highlighted block drawn as tactui's CodeBlock: the <pre> is the panel,
+   * the <code> inside is the sunken well. Shiki sets its colors inline, hence
+   * the !important.
+   */
+  pre.astro-code {
+    position: relative;
+    margin: 0 0 22px;
+    padding: 5px;
+    overflow: visible !important;
+    border: 1px solid var(--border);
+    border-radius: calc(var(--radius) + 4px);
+    background: var(--tu-panel-bg) !important;
+    box-shadow: var(--tu-panel-shadow);
+  }
+  pre.astro-code > code {
+    display: block;
+    padding: 12px 14px;
+    overflow-x: auto;
+    border-radius: calc(var(--radius) - 2px);
+    background: var(--tu-well);
+    box-shadow: var(--tu-sunken-shadow);
+    font-size: 13px;
+    line-height: 1.65;
+    scrollbar-width: thin;
+    scrollbar-color: var(--tu-tick) transparent;
+  }
+  .dark pre.astro-code,
+  .dark pre.astro-code span {
+    color: var(--shiki-dark) !important;
+    font-style: var(--shiki-dark-font-style) !important;
+    font-weight: var(--shiki-dark-font-weight) !important;
+  }
+
+  /* The copy key floats over the top corner of the well. */
+  .copy-key {
+    position: absolute !important;
+    top: 12px;
+    right: 12px;
+    opacity: 0;
+    transition: opacity var(--tu-feedback) var(--tu-ease);
+  }
+  .code-panel {
+    position: relative;
+  }
+  .code-panel > pre.astro-code {
+    margin: 0;
+  }
+  pre:hover > .copy-key,
+  pre:focus-within > .copy-key,
+  .code-panel:hover > .copy-key,
+  .code-panel:focus-within > .copy-key,
+  .copy-key[data-copied] {
+    opacity: 1;
+  }
+  @media (pointer: coarse) {
+    .copy-key {
+      opacity: 1;
+    }
+  }
+  /* Both marks are in the key; only one shows, so the key never changes size. */
+  .copy-key > svg:last-child,
+  .copy-key[data-copied] > svg:first-child {
+    display: none;
+  }
+  .copy-key[data-copied] > svg:last-child {
+    display: block;
+    color: var(--chart-2);
+  }
+
+  /* A note: a sunken strip with an accent edge. */
+  .prose blockquote {
+    margin: 0 0 22px;
+    padding: 14px 16px 14px 18px;
+    border-inline-start: 3px solid var(--primary);
+    border-radius: 4px var(--radius) var(--radius) 4px;
+    background: var(--tu-well);
+    box-shadow: var(--tu-sunken-shadow);
+  }
+  .prose blockquote p {
+    margin: 0;
+    color: var(--foreground);
+  }
+
+  /* Tables after tactui's Table: hairline rows, a groove under the header. */
+  .prose table {
+    width: 100%;
+    margin: 0 0 22px;
+    border-collapse: collapse;
+    font-size: 14px;
+    line-height: 1.5;
+  }
+  .prose thead tr {
+    border-bottom: 1px solid var(--tu-line);
+    box-shadow: 0 1px 0 var(--tu-shine);
+  }
+  .prose tbody tr {
+    border-bottom: 1px solid var(--tu-line);
+    transition: background-color var(--tu-feedback);
+  }
+  .prose tbody tr:last-child {
+    border-bottom: 0;
+  }
+  .prose tbody tr:hover {
+    background-color: color-mix(in srgb, var(--accent) 45%, transparent);
+  }
+  .prose th {
+    padding: 10px 12px;
+    color: var(--muted-foreground);
+    font-size: 12.5px;
+    font-weight: 600;
+    text-align: start;
+    white-space: nowrap;
+  }
+  .prose td {
+    padding: 10px 12px;
+    vertical-align: top;
+  }
+  /* A long type may break inside a cell, so the table stays in the column. */
+  .prose td code:not(pre code) {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .prose hr {
+    margin: 40px 0;
+    border: 0;
+    border-top: 1px solid var(--tu-line);
+    box-shadow: 0 1px 0 var(--tu-shine);
+  }
+
+  /* ─── Demos ───────────────────────────────────────────────────────── */
+
+  /*
+   * A stage: the sunken well where a demo shows an image, a canvas or a video.
+   * Its box is set by aspect-ratio before anything is in it, and whatever
+   * arrives is fitted inside, so a result never pushes the page around.
+   */
+  .stage {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 4 / 3;
+    /* Its children can measure it (see .stage-fit). */
+    container-type: size;
+    overflow: hidden;
+    border-radius: calc(var(--radius) - 2px);
+    background: var(--tu-well);
+    box-shadow: var(--tu-sunken-shadow);
+  }
+  .stage > canvas,
+  .stage > img,
+  .stage > video {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+  }
+  /*
+   * A box the shape of the picture (--ratio is its width / height), as large
+   * as fits in the stage. What is placed in it by percentages lands on the
+   * picture, whatever the letterboxing.
+   */
+  .stage-fit {
+    position: absolute;
+    inset: 0;
+    width: min(100cqw, 100cqh * var(--ratio));
+    height: min(100cqh, 100cqw / var(--ratio));
+    margin: auto;
+  }
+  .stage-fit > canvas,
+  .stage-fit > svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+  .stage-empty {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    padding: 16px;
+    color: var(--muted-foreground);
+    font-size: 13px;
+    text-align: center;
+  }
+  .stage-label {
+    position: absolute;
+    top: 10px;
+    left: 10px;
+    z-index: 2;
+  }
+
+  /* A well of a fixed height that scrolls: for a list that grows. */
+  .tray {
+    position: relative;
+    height: 420px;
+    padding: 12px;
+    overflow-y: auto;
+    border-radius: calc(var(--radius) - 2px);
+    background: var(--tu-well);
+    box-shadow: var(--tu-sunken-shadow);
+    scrollbar-width: thin;
+    scrollbar-color: var(--tu-tick) transparent;
+    scrollbar-gutter: stable;
+  }
+
+  /* Where a file is dropped: a wide, shallow well. */
+  .dropzone {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    min-height: 92px;
+    padding: 16px 18px;
+    border: 1.5px dashed var(--tu-tick);
+    border-radius: var(--radius);
+    background: var(--tu-field);
+    box-shadow: var(--tu-sunken-shadow);
+    cursor: pointer;
+    transition:
+      border-color var(--tu-feedback),
+      background-color var(--tu-feedback);
+  }
+  .dropzone:hover,
+  .dropzone[data-over] {
+    border-color: var(--primary);
+    background: color-mix(in srgb, var(--primary) 7%, var(--tu-field));
+  }
+  .dropzone:focus-within {
+    outline: 3px solid var(--ring);
+    outline-offset: 2px;
+  }
+  .dropzone input[type='file'] {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    cursor: pointer;
+  }
+
+  /* A number with its name. The number is tabular and has a fixed line. */
+  .stat {
+    display: grid;
+    gap: 2px;
+    min-width: 0;
+  }
+  .stat dt {
+    color: var(--muted-foreground);
+    font-size: 12px;
+    font-weight: 550;
+  }
+  .stat dd {
+    margin: 0;
+    overflow: hidden;
+    font-family: var(--font-mono);
+    font-size: 20px;
+    font-variant-numeric: tabular-nums;
+    font-weight: 500;
+    line-height: 28px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  /* One line of status, always there, so a message never adds a line. */
+  .status-line {
+    min-height: 20px;
+    overflow: hidden;
+    color: var(--muted-foreground);
+    font-size: 13px;
+    line-height: 20px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .status-line[data-tone='error'] {
+    color: var(--destructive);
+  }
+
+  /* A drag handle on a corner of the document. */
+  .corner-handle {
+    position: absolute;
+    width: 22px;
+    height: 22px;
+    margin: -11px 0 0 -11px;
+    border: 2px solid #fff;
+    border-radius: 50%;
+    background: var(--primary);
+    box-shadow: 0 2px 6px #0007;
+    cursor: grab;
+    touch-action: none;
+  }
+  .corner-handle:active {
+    cursor: grabbing;
+  }
+  .corner-handle:focus-visible {
+    outline: 3px solid var(--ring);
+    outline-offset: 3px;
+  }
+
+  /* ─── Hero picture ────────────────────────────────────────────────── */
+  .hero-quad {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+  .hero-quad polygon {
+    fill: color-mix(in srgb, var(--primary) 16%, transparent);
+    stroke: var(--primary);
+    stroke-width: 6;
+    stroke-linejoin: round;
+  }
+  .hero-quad circle {
+    fill: var(--primary);
+    stroke: #fff;
+    stroke-width: 5;
+  }
 }

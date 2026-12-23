@@ -1,5 +1,6 @@
 ---
 import '@/styles/globals.css';
+import { Font } from 'astro:assets';
 import Header from '@/components/Header.astro';
 import Footer from '@/components/Footer.astro';
 
@@ -24,14 +25,10 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
     <title>{title}</title>
     <meta name="description" content={description} />
     <link rel="icon" type="image/svg+xml" href={`${base}/favicon.svg`} />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap"
-      rel="stylesheet"
-    />
+    <Font cssVariable="--font-inter" preload />
+    <Font cssVariable="--font-jetbrains-mono" preload />
     <script is:inline>
-      // Theme bootstrap. Runs before paint to avoid FOUC.
+      // Theme bootstrap. Runs before paint to avoid a flash.
       (function () {
         try {
           var stored = localStorage.getItem('theme');
@@ -49,5 +46,20 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
     <Header />
     <main class="flex-1"><slot /></main>
     <Footer />
+    <script is:inline>
+      // The copy key of every code block (see rehypeCopyKey in astro.config.mjs).
+      document.addEventListener('click', function (event) {
+        var key = event.target.closest && event.target.closest('[data-copy]');
+        if (!key) return;
+        var code = key.parentElement.querySelector('code');
+        if (!code || !navigator.clipboard) return;
+        navigator.clipboard.writeText(code.innerText).then(function () {
+          key.setAttribute('data-copied', '');
+          setTimeout(function () {
+            key.removeAttribute('data-copied');
+          }, 2000);
+        });
+      });
+    </script>
   </body>
 </html>

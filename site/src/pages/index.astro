@@ -1,197 +1,178 @@
 ---
-import Base from '@/layouts/Base.astro';
+import { badgeVariants } from 'tactui/badge';
+import { buttonVariants } from 'tactui/button';
+import CodePanel from '@/components/CodePanel.astro';
+import { DemoGallery } from '@/components/DemoGallery';
 import { InstallTabs } from '@/components/InstallTabs';
+import { Comparison, Features } from '@/components/Landing';
+import Base from '@/layouts/Base.astro';
 
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 
-const features = [
-  {
-    title: 'ML-powered',
-    desc: 'DocAligner (LCNet-100) ONNX model. Robust to shadows, low contrast, and beige-on-beige docs that defeat classical CV.',
-    icon: 'sparkles',
-  },
-  {
-    title: 'Tiny',
-    desc: '~7 KB gzipped of library code. The WASM runtime (~2 MB compressed) and the 4.5 MB model are fetched lazily on first scan.',
-    icon: 'package',
-  },
-  {
-    title: 'No backend',
-    desc: 'Runs in the browser on the WASM backend of onnxruntime-web. Images never leave the page.',
-    icon: 'cloud-off',
-  },
+// The hero picture is real: public/hero-scan.webp is what Quadscan.scan()
+// returned for public/sample-doc.jpg (mode 'extract'), and these are the
+// corners it detected, in the pixels of that 1600 x 1200 photo.
+const photo = { width: 1600, height: 1200 };
+const scan = { width: 897, height: 903 };
+const corners = [
+  [453, 148],
+  [1149, 182],
+  [1255, 1077],
+  [358, 1046],
 ];
 
-const comparison = [
-  { feature: 'Approach', q: 'ML (ONNX)', j: 'Canny + contours', o: 'Canny + contours' },
-  { feature: 'Library bundle', q: '~7 KB gz', j: '~31 MB', o: '~30 MB' },
-  { feature: 'Robust to shadows / low contrast', q: 'yes', j: 'no', o: 'partial' },
-  { feature: 'TypeScript', q: 'yes', j: 'no', o: 'yes' },
-];
+const hello = `import { Quadscan } from 'quadscan';
+
+const r = await Quadscan.scan(file, { mode: 'extract' });
+
+if (r.success) {
+  r.corners;    // { topLeft, topRight, bottomRight, bottomLeft }
+  r.output;     // HTMLCanvasElement, flat and cropped
+  r.confidence; // 0..1
+}`;
 ---
 
 <Base>
-  <!-- Hero ────────────────────────────────────────────────────────── -->
-  <section class="mx-auto max-w-screen-2xl px-6 pt-20 pb-16 md:pt-32 md:pb-24">
-    <div class="mx-auto max-w-3xl flex flex-col items-center text-center">
-      <svg
-        width="96"
-        height="96"
-        viewBox="0 0 20 20"
-        fill="none"
-        aria-hidden="true"
-        class="mb-8"
-      >
-        <path
-          d="M3 4.5L7 3L17 6L13 17Z"
-          stroke="currentColor"
-          stroke-width="1.4"
-          stroke-linejoin="round"
-          class="text-[var(--foreground)]"
-          opacity="0.85"
-        />
-        <circle cx="3" cy="4.5" r="1.5" fill="currentColor" class="text-[var(--foreground)]" />
-        <circle cx="7" cy="3" r="1.5" fill="currentColor" class="text-[var(--foreground)]" />
-        <circle cx="17" cy="6" r="1.5" fill="currentColor" class="text-[var(--foreground)]" />
-        <circle cx="13" cy="17" r="1.5" fill="currentColor" class="text-[var(--foreground)]" />
-      </svg>
+  <!-- Hero -->
+  <section class="mx-auto max-w-screen-2xl px-4 pt-14 pb-16 sm:px-6 lg:pt-20 lg:pb-24">
+    <div class="grid items-center gap-12 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] lg:gap-14">
+      <div class="max-lg:text-center">
+        <span class={badgeVariants({ variant: 'secondary', className: 'mb-6' })}>
+          Runs entirely in the browser
+        </span>
+        <h1 class="mb-5 text-4xl leading-[1.05] font-semibold tracking-[-0.045em] text-balance sm:text-5xl xl:text-6xl">
+          ML-powered document scanner for the browser.
+        </h1>
+        <p class="muted max-w-xl text-lg leading-relaxed text-balance max-lg:mx-auto">
+          Detects the four corners of a document and hands it back flat. 100% client-side. Tiny.
+        </p>
 
-      <a
-        href="https://github.com/storrealbac/quadscan"
-        target="_blank"
-        rel="noreferrer"
-        class="inline-flex items-center gap-2 rounded-full border border-[var(--border)] bg-[var(--card)] px-3 py-1 text-xs text-[var(--muted-foreground)] hover:text-[var(--foreground)] hover:bg-[var(--accent)] transition-colors mb-8"
-      >
-        <span class="font-mono">v1.0.0</span>
-        <span class="h-3 w-px bg-[var(--border)]"></span>
-        <span>now on npm</span>
-        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
-          <path d="M5 12h14M13 5l7 7-7 7" stroke-linecap="round" stroke-linejoin="round" />
-        </svg>
-      </a>
+        <div class="mt-9 flex flex-wrap items-center gap-4 max-lg:justify-center">
+          <a href={`${base}/docs/getting-started`} data-slot="button" class={buttonVariants({ size: 'lg' })}>
+            Get started
+          </a>
+          <a href={`${base}/examples/basic`} data-slot="button" class={buttonVariants({ variant: 'secondary', size: 'lg' })}>
+            Live demo
+          </a>
+        </div>
 
-      <h1 class="text-4xl md:text-6xl font-semibold tracking-tight leading-[1.05] mb-6 text-balance">
-        ML-powered document scanner for the browser.
-      </h1>
-      <p class="text-lg md:text-xl text-[var(--muted-foreground)] max-w-2xl text-balance leading-relaxed">
-        Detects the four corners of a document. 100% client-side. Tiny.
-      </p>
+        <ul class="muted mt-8 flex flex-wrap gap-x-5 gap-y-1 text-[13px] font-medium max-lg:justify-center">
+          <li>~7 KB gzipped</li>
+          <li>No backend</li>
+          <li>TypeScript</li>
+          <li>MIT</li>
+        </ul>
+      </div>
 
-      <div class="mt-10 flex flex-wrap items-center justify-center gap-3">
-        <a
-          href={`${base}/docs/getting-started`}
-          class="inline-flex h-10 items-center justify-center rounded-md bg-[var(--primary)] text-[var(--primary-foreground)] px-6 text-sm font-medium hover:bg-[var(--primary)]/90 transition-colors"
-        >
-          Get started
-        </a>
-        <a
-          href={`${base}/examples/basic`}
-          class="inline-flex h-10 items-center justify-center rounded-md border border-[var(--border)] px-6 text-sm font-medium hover:bg-[var(--accent)] hover:text-[var(--accent-foreground)] transition-colors"
-        >
-          Live demo
-        </a>
+      <figure class="panel p-3">
+        <div class="flex gap-3">
+          <div class="min-w-0" style={`flex:${photo.width / photo.height}`}>
+            <p class="muted mb-2 px-1 text-[12.5px] font-semibold">Photo, corners detected</p>
+            <div class="stage" style={`aspect-ratio:${photo.width}/${photo.height}`}>
+              <img
+                src={`${base}/sample-doc.jpg`}
+                width={photo.width}
+                height={photo.height}
+                alt="A photo of an invoice lying at an angle on a wooden desk"
+                fetchpriority="high"
+                decoding="async"
+              />
+              <svg class="hero-quad" viewBox={`0 0 ${photo.width} ${photo.height}`} aria-hidden="true">
+                <polygon points={corners.map((c) => c.join(',')).join(' ')}></polygon>
+                {corners.map(([cx, cy]) => <circle cx={cx} cy={cy} r="15" />)}
+              </svg>
+            </div>
+          </div>
+          <div class="min-w-0" style={`flex:${scan.width / scan.height}`}>
+            <p class="mb-2 px-1 text-[12.5px] font-semibold text-[var(--tu-accent-text)]">Flat output</p>
+            <div class="stage" style={`aspect-ratio:${scan.width}/${scan.height}`}>
+              <img
+                src={`${base}/hero-scan.webp`}
+                width={scan.width}
+                height={scan.height}
+                alt="The same invoice, flat and cropped to its edges"
+                decoding="async"
+              />
+            </div>
+          </div>
+        </div>
+        <figcaption class="muted flex flex-wrap items-center justify-between gap-x-4 gap-y-1 px-1 pt-3 pb-1 text-[13px]">
+          <span>Confidence <span class="mono text-[var(--foreground)]">0.91</span>, nothing uploaded</span>
+          <span>Real output of <code class="mono text-[var(--foreground)]">Quadscan.scan()</code></span>
+        </figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <!-- Install + first scan -->
+  <section class="mx-auto max-w-screen-2xl px-4 py-12 sm:px-6">
+    <div class="mx-auto grid max-w-6xl items-start gap-8 lg:grid-cols-2">
+      <div class="min-w-0">
+        <h2 class="mb-2 text-2xl font-semibold tracking-tight md:text-3xl">Install it</h2>
+        <p class="muted mb-6">
+          One package, no build step for the model. The runtime and the weights load on the first scan.
+        </p>
+        <InstallTabs client:load />
+      </div>
+      <div class="min-w-0">
+        <h2 class="mb-2 text-2xl font-semibold tracking-tight md:text-3xl">Scan a photo</h2>
+        <p class="muted mb-6">Pass a file, an image, a canvas or a video frame. Get corners and a flat page.</p>
+        <CodePanel code={hello} lang="ts" />
       </div>
     </div>
+  </section>
 
-    <!-- Install + hello world  -->
-    <div class="mx-auto max-w-2xl mt-16">
-      <InstallTabs client:load />
+  <!-- Features -->
+  <section class="mx-auto max-w-screen-2xl px-4 py-12 sm:px-6">
+    <div class="mx-auto max-w-6xl">
+      <Features />
     </div>
   </section>
 
-  <!-- Feature grid ───────────────────────────────────────────────── -->
-  <section class="mx-auto max-w-screen-2xl px-6 py-12">
-    <div class="grid grid-cols-1 md:grid-cols-3 gap-4 max-w-5xl mx-auto">
-      {
-        features.map((f) => (
-          <div class="rounded-lg border border-[var(--border)] bg-[var(--card)] p-6 hover:border-[var(--foreground)]/30 transition-colors">
-            <div class="mb-4 inline-flex h-9 w-9 items-center justify-center rounded-md border border-[var(--border)] text-[var(--foreground)]">
-              {f.icon === 'sparkles' && (
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                  <path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z"/>
-                  <path d="M20 3v4M22 5h-4M4 17v2M5 18H3"/>
-                </svg>
-              )}
-              {f.icon === 'package' && (
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                  <path d="M11 21.73a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73z"/>
-                  <path d="M12 22V12M3.3 7 12 12l8.7-5M7.5 4.27l9 5.15"/>
-                </svg>
-              )}
-              {f.icon === 'cloud-off' && (
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                  <path d="m2 2 20 20M5.782 5.782A7 7 0 0 0 9 19h8.5a4.5 4.5 0 0 0 1.307-.193M21.532 16.5A4.5 4.5 0 0 0 17.5 10h-1.79A7.008 7.008 0 0 0 10 5.07"/>
-                </svg>
-              )}
-            </div>
-            <h3 class="font-semibold text-base tracking-tight mb-2">{f.title}</h3>
-            <p class="text-sm text-[var(--muted-foreground)] leading-relaxed">{f.desc}</p>
-          </div>
-        ))
-      }
+  <!-- Examples -->
+  <section class="mx-auto max-w-screen-2xl px-4 py-12 sm:px-6">
+    <div class="mx-auto max-w-6xl">
+      <div class="mb-8 flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <h2 class="mb-2 text-2xl font-semibold tracking-tight md:text-3xl">Try it live</h2>
+          <p class="muted">Five examples that run the real library on this page. Nothing is uploaded.</p>
+        </div>
+        <a href={`${base}/examples`} data-slot="button" class={buttonVariants({ variant: 'outline' })}>
+          All examples
+        </a>
+      </div>
+      <DemoGallery base={base} />
     </div>
   </section>
 
-  <!-- Comparison ────────────────────────────────────────────────── -->
-  <section class="mx-auto max-w-screen-2xl px-6 py-16">
-    <div class="max-w-5xl mx-auto">
-      <div class="mb-8">
-        <h2 class="text-2xl md:text-3xl font-semibold tracking-tight mb-2">Why quadscan</h2>
-        <p class="text-[var(--muted-foreground)]">
+  <!-- Comparison -->
+  <section class="mx-auto max-w-screen-2xl px-4 py-12 sm:px-6">
+    <div class="mx-auto max-w-6xl">
+      <div class="mb-8 max-w-3xl">
+        <h2 class="mb-2 text-2xl font-semibold tracking-tight md:text-3xl">Why quadscan</h2>
+        <p class="muted">
           Existing browser scanners use classical CV (Canny + contours). That works on clean photos and
           breaks on shadows, low-contrast paper, beige documents on beige tables. quadscan runs a small
           ConvNet trained on DocAligner&apos;s dataset.
         </p>
       </div>
-
-      <div class="overflow-hidden rounded-lg border border-[var(--border)] bg-[var(--card)]">
-        <table class="w-full text-sm">
-          <thead>
-            <tr class="border-b border-[var(--border)] bg-[var(--muted)]/40">
-              <th class="text-left font-medium px-4 py-3 text-[var(--muted-foreground)]"></th>
-              <th class="text-left font-medium px-4 py-3">quadscan</th>
-              <th class="text-left font-medium px-4 py-3 text-[var(--muted-foreground)]">jscanify</th>
-              <th class="text-left font-medium px-4 py-3 text-[var(--muted-foreground)]">OpenCV.js</th>
-            </tr>
-          </thead>
-          <tbody>
-            {
-              comparison.map((row, i) => (
-                <tr class:list={[i < comparison.length - 1 ? 'border-b border-[var(--border)]' : '']}>
-                  <td class="px-4 py-3 text-[var(--muted-foreground)]">{row.feature}</td>
-                  <td class="px-4 py-3 font-medium">{row.q}</td>
-                  <td class="px-4 py-3 text-[var(--muted-foreground)]">{row.j}</td>
-                  <td class="px-4 py-3 text-[var(--muted-foreground)]">{row.o}</td>
-                </tr>
-              ))
-            }
-          </tbody>
-        </table>
-      </div>
+      <Comparison />
     </div>
   </section>
 
-  <!-- CTA ──────────────────────────────────────────────────────── -->
-  <section class="mx-auto max-w-screen-2xl px-6 py-20">
+  <!-- CTA -->
+  <section class="mx-auto max-w-screen-2xl px-4 py-16 sm:px-6">
     <div class="mx-auto max-w-2xl text-center">
-      <h2 class="text-2xl md:text-3xl font-semibold tracking-tight mb-4">
-        Ready in 30 seconds.
-      </h2>
-      <p class="text-[var(--muted-foreground)] mb-8">
-        Drop an image, get back a perspective-corrected scan. No setup, no backend.
-      </p>
-      <div class="flex flex-wrap justify-center gap-3">
-        <a
-          href={`${base}/docs/getting-started`}
-          class="inline-flex h-10 items-center justify-center rounded-md bg-[var(--primary)] text-[var(--primary-foreground)] px-6 text-sm font-medium hover:bg-[var(--primary)]/90 transition-colors"
-        >
-          Get started
-        </a>
+      <h2 class="mb-4 text-2xl font-semibold tracking-tight md:text-3xl">Ready in 30 seconds.</h2>
+      <p class="muted mb-8">Drop an image, get back a perspective-corrected scan. No setup, no backend.</p>
+      <div class="flex flex-wrap justify-center gap-4">
+        <a href={`${base}/docs/getting-started`} data-slot="button" class={buttonVariants()}>Get started</a>
         <a
           href="https://github.com/storrealbac/quadscan"
           target="_blank"
           rel="noreferrer"
-          class="inline-flex h-10 items-center justify-center rounded-md border border-[var(--border)] px-6 text-sm font-medium hover:bg-[var(--accent)] hover:text-[var(--accent-foreground)] transition-colors"
+          data-slot="button"
+          class={buttonVariants({ variant: 'secondary' })}
         >
           View on GitHub
         </a>

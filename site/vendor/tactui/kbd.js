@@ -1,0 +1,1 @@
+import{jsx as d}from"react/jsx-runtime";import{cn as o}from"./utils.js";const t="tu-93dbd4d",u="tu-f9e2981",r={kbd:t,group:u};function b({className:s,...a}){return d("kbd",{"data-slot":"kbd",className:o(r.kbd,s),...a})}function c({className:s,...a}){return d("kbd",{"data-slot":"kbd-group",className:o(r.group,s),...a})}export{b as Kbd,c as KbdGroup};

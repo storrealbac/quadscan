@@ -1,0 +1,1 @@
+import{jsx as t}from"react/jsx-runtime";import{Separator as s}from"@base-ui/react/separator";import{cn as e}from"./utils.js";const n="tu-a657e3b",p={separator:n};function i({className:a,orientation:r="horizontal",...o}){return t(s,{"data-slot":"separator",orientation:r,className:e(p.separator,a),...o})}export{i as Separator};

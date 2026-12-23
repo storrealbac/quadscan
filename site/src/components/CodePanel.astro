@@ -1,0 +1,32 @@
+---
+// A highlighted block of code with a copy key, for pages that are not
+// markdown. Same look and same copy handler as the blocks in the docs.
+import { Code } from 'astro:components';
+import { buttonVariants } from 'tactui/button';
+
+interface Props {
+  code: string;
+  lang?: 'ts' | 'tsx' | 'js' | 'html' | 'bash' | 'json';
+}
+
+const { code, lang = 'ts' } = Astro.props;
+---
+
+<div class="code-panel">
+  <Code code={code.trim()} lang={lang} themes={{ light: 'github-light', dark: 'github-dark' }} />
+  <button
+    type="button"
+    data-slot="button"
+    data-copy
+    aria-label="Copy"
+    class={buttonVariants({ variant: 'ghost', size: 'icon-xs', className: 'copy-key' })}
+  >
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M10 8h10a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H10a2 2 0 0 1-2-2V10a2 2 0 0 1 2-2z"></path>
+      <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path>
+    </svg>
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M20 6 9 17l-5-5"></path>
+    </svg>
+  </button>
+</div>

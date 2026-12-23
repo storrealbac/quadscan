@@ -1,0 +1,34 @@
+---
+import { Playground } from '@/demos/Playground';
+import Example from '@/layouts/Example.astro';
+
+const sample = `${import.meta.env.BASE_URL.replace(/\/$/, '')}/sample-doc.jpg`;
+
+const source = `import { Quadscan } from 'quadscan';
+
+// One instance, kept warm: the model loads once and every scan after it is fast.
+const quadscan = new Quadscan();
+
+async function run(photo: Blob, options: ScanOptions) {
+  const result = await quadscan.scan(photo, options);
+
+  if (!result.success) {
+    // For example: the confidence is under minDetectionConfidence.
+    return showMessage(result.message);
+  }
+
+  drawCorners(result.corners);
+  if (result.debug?.heatmap) drawHeatmap(result.debug.heatmap); // Float32Array, 4 x 128 x 128
+
+  // The type of result.output follows options.output:
+  //   'canvas' -> HTMLCanvasElement, 'imagedata' -> ImageData, 'dataurl' -> string
+  if (options.mode === 'extract') showPage(result.output);
+}
+
+// Run again whenever a control changes.
+controls.addEventListener('change', () => run(photo, readOptions()));`;
+---
+
+<Example slug="playground" source={source}>
+  <Playground client:load sample={sample} />
+</Example>

@@ -1,0 +1,1 @@
+import{jsx as t}from"react/jsx-runtime";import{cn as e}from"./utils.js";const n="tu-921f66b",a={skeleton:n};function l({className:s,...o}){return t("div",{"data-slot":"skeleton",className:e(a.skeleton,s),...o})}export{l as Skeleton};

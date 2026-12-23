@@ -1,0 +1,1 @@
+import{jsx as s}from"react/jsx-runtime";import{cn as e}from"./utils.js";const t="tu-0d70e84",o={label:t};function r({className:a,...l}){return s("label",{"data-slot":"label",className:e(o.label,a),...l})}export{r as Label};

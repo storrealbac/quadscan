@@ -1,0 +1,1 @@
+import{jsx as a}from"react/jsx-runtime";import{Input as n}from"@base-ui/react/input";import{cn as o}from"./utils.js";const r="tu-ea764db",u={input:r};function e({className:t,type:p,...s}){return a(n,{type:p,"data-slot":"input",className:o(u.input,t),...s})}export{e as Input};

@@ -1,0 +1,1 @@
+import{jsx as r}from"react/jsx-runtime";import{Loader2Icon as n}from"lucide-react";import{cn as o}from"./utils.js";const e="tu-73e7a1d",t={spinner:e};function i({className:a,...s}){return r(n,{"data-slot":"spinner",role:"status","aria-label":"Loading",className:o(t.spinner,a),...s})}export{i as Spinner};

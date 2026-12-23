@@ -1,4 +1,24 @@
 ---
+import { DemoGallery } from '@/components/DemoGallery';
+import Base from '@/layouts/Base.astro';
+
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
-return Astro.redirect(`${base}/examples/basic`);
 ---
+
+<Base
+  title="Examples · quadscan"
+  description="Live examples of quadscan: drop and scan, an options playground, batch to PDF, manual corners and webcam."
+>
+  <div class="mx-auto max-w-screen-2xl px-4 pt-12 pb-20 sm:px-6">
+    <div class="mx-auto max-w-6xl">
+      <header class="mb-10 max-w-3xl">
+        <h1 class="mb-3 text-3xl font-semibold tracking-[-0.04em] md:text-4xl">Examples</h1>
+        <p class="muted text-base leading-relaxed">
+          Five small apps that run the real library on this page. The model downloads once (4.5 MB),
+          then everything happens in your browser: no photo is uploaded.
+        </p>
+      </header>
+      <DemoGallery base={base} />
+    </div>
+  </div>
+</Base>
