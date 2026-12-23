@@ -15,8 +15,9 @@ const GH_REPO = 'storrealbac/quadscan';
 // `onnxruntime-web` looks for its WASM files next to its own module URL, which
 // 404s under bundlers (vite serves the JS from `/node_modules/.vite/deps/...`
 // but the .wasm files live elsewhere).
-const ORT_VERSION = '1.20.1';
-const DEFAULT_WASM_PATHS = `https://cdn.jsdelivr.net/npm/onnxruntime-web@${ORT_VERSION}/dist/`;
+function jsdelivrWasmPathsFor(ortVersion: string): string {
+  return `https://cdn.jsdelivr.net/npm/onnxruntime-web@${ortVersion}/dist/`;
+}
 
 export function resolveModelUrl(opts: QuadscanOptions): string {
   if (opts.modelUrl) return opts.modelUrl;
@@ -75,7 +76,7 @@ export async function loadSession(
     ort.env.wasm.wasmPaths =
       opts.wasmPaths !== undefined
         ? new URL(opts.wasmPaths, document.baseURI).href
-        : DEFAULT_WASM_PATHS;
+        : jsdelivrWasmPathsFor(ort.env.versions.web ?? ort.env.versions.common);
     session = await ort.InferenceSession.create(buffer, {
       executionProviders: opts.executionProviders ?? ['wasm'],
       graphOptimizationLevel: 'all',
